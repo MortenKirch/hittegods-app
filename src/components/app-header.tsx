@@ -1,24 +1,25 @@
 import { Bell, ChevronDown } from "lucide-react-native";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLogo } from "@/components/brand-logo";
+import { OrganizationSwitcher } from "@/components/organization-switcher";
 import { colors, fonts } from "@/constants/theme";
+import { useOrganization } from "@/context/organization";
 
 type Props = {
-  initials?: string;
   hasNotifications?: boolean;
   onPressNotifications?: () => void;
-  onPressProfile?: () => void;
 };
 
 export function AppHeader({
-  initials = "MP",
   hasNotifications = true,
   onPressNotifications,
-  onPressProfile,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const { current } = useOrganization();
+  const [switcherOpen, setSwitcherOpen] = useState(false);
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + 4 }]}>
@@ -45,16 +46,21 @@ export function AppHeader({
       </Pressable>
 
       <Pressable
-        onPress={onPressProfile}
+        onPress={() => setSwitcherOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel="Profil"
+        accessibilityLabel={`Organisation: ${current.name}. Skift organisation`}
         style={({ pressed }) => [styles.profile, pressed && styles.pressed]}
       >
         <View style={styles.avatar}>
-          <Text style={styles.initials}>{initials}</Text>
+          <Text style={styles.initials}>{current.initials}</Text>
         </View>
         <ChevronDown size={20} color={colors.white} strokeWidth={2.25} />
       </Pressable>
+
+      <OrganizationSwitcher
+        visible={switcherOpen}
+        onClose={() => setSwitcherOpen(false)}
+      />
     </View>
   );
 }
