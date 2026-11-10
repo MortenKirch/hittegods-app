@@ -21,8 +21,8 @@ export function AppHeader({
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + 12 }]}>
-      <BrandLogo size={48} />
+    <View style={[styles.container, { paddingTop: insets.top + 4 }]}>
+      <BrandLogo size={58} />
 
       <View style={styles.titles}>
         <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
@@ -42,7 +42,7 @@ export function AppHeader({
       >
         <SymbolView
           name={{ ios: "bell", android: "notifications", web: "notifications" }}
-          size={24}
+          size={28}
           tintColor={colors.white}
         />
         {hasNotifications && <View style={styles.badge} />}
@@ -63,7 +63,7 @@ export function AppHeader({
             android: "keyboard_arrow_down",
             web: "keyboard_arrow_down",
           }}
-          size={14}
+          size={16}
           weight="semibold"
           tintColor={colors.white}
         />
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 16,
-    paddingBottom: 14,
+    paddingBottom: 12,
     backgroundImage: `linear-gradient(135deg, ${colors.brownLight} 0%, ${colors.brownDark} 100%)`,
   },
   titles: {
@@ -87,14 +87,14 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: fonts.serifBold,
-    fontSize: 21,
+    fontSize: 25,
     color: colors.white,
   },
   tagline: {
     marginTop: 2,
-    fontSize: 10.5,
+    fontSize: 12,
     fontWeight: "600",
-    letterSpacing: 1.6,
+    letterSpacing: 1.8,
     color: colors.gold,
   },
   bell: {
@@ -103,10 +103,10 @@ const styles = StyleSheet.create({
   badge: {
     position: "absolute",
     top: 3,
-    right: 3,
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
+    right: 4,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: colors.gold,
   },
   profile: {
@@ -119,15 +119,15 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.1)",
   },
   avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.gold,
   },
   initials: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "700",
     color: colors.ink,
   },
