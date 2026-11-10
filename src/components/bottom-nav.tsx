@@ -9,7 +9,7 @@ import {
 } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors } from "@/constants/theme";
+import { colors, fonts } from "@/constants/theme";
 
 /** Route name of the raised camera button in the middle of the bar. */
 const CENTER_ROUTE = "kamera";
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fonts.sansSemiBold,
   },
   cameraOuter: {
     position: "absolute",

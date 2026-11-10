@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   tagline: {
     marginTop: 2,
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: fonts.sansSemiBold,
     letterSpacing: 1.8,
     color: colors.gold,
   },
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   },
   initials: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: fonts.sansBold,
     color: colors.ink,
   },
   pressed: {

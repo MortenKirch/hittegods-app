@@ -1,19 +1,32 @@
 export const colors = {
   brownLight: "#4E3123",
   brownDark: "#36231B",
+  brown: "#6B4A36",
   gold: "#E8BD5F",
   goldMuted: "#B8924F",
   copper: "#B4552F",
+  green: "#5B8F4E",
+  red: "#C0533A",
   white: "#FFFFFF",
   ink: "#2A1A12",
+  textMuted: "#8A8079",
   navLight: "#3A281F",
   navDark: "#2A1C16",
   navBorder: "#6E5233",
   navInactive: "#B9AFA8",
   cream: "#FDFBF6",
+  page: "#F6F2EC",
+  card: "#FFFDFA",
+  border: "#E6DFD5",
+  chip: "#EEEAE4",
   handle: "#D9D2C8",
 };
 
 export const fonts = {
+  serif: "PlayfairDisplay_400Regular",
   serifBold: "PlayfairDisplay_700Bold",
+  sans: "DMSans_400Regular",
+  sansMedium: "DMSans_500Medium",
+  sansSemiBold: "DMSans_600SemiBold",
+  sansBold: "DMSans_700Bold",
 };
