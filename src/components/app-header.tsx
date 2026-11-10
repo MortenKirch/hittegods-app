@@ -1,4 +1,4 @@
-import { SymbolView } from "expo-symbols";
+import { Bell, ChevronDown } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -40,11 +40,7 @@ export function AppHeader({
         accessibilityLabel="Notifikationer"
         style={({ pressed }) => [styles.bell, pressed && styles.pressed]}
       >
-        <SymbolView
-          name={{ ios: "bell", android: "notifications", web: "notifications" }}
-          size={28}
-          tintColor={colors.white}
-        />
+        <Bell size={28} color={colors.white} strokeWidth={2} />
         {hasNotifications && <View style={styles.badge} />}
       </Pressable>
 
@@ -57,16 +53,7 @@ export function AppHeader({
         <View style={styles.avatar}>
           <Text style={styles.initials}>{initials}</Text>
         </View>
-        <SymbolView
-          name={{
-            ios: "chevron.down",
-            android: "keyboard_arrow_down",
-            web: "keyboard_arrow_down",
-          }}
-          size={16}
-          weight="semibold"
-          tintColor={colors.white}
-        />
+        <ChevronDown size={20} color={colors.white} strokeWidth={2.25} />
       </Pressable>
     </View>
   );

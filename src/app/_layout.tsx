@@ -7,8 +7,6 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
-import { AppHeader } from "@/components/app-header";
-
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -24,7 +22,7 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="light" />
-      <Stack screenOptions={{ header: () => <AppHeader /> }} />
+      <Stack screenOptions={{ headerShown: false }} />
     </>
   );
 }
