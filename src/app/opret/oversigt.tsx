@@ -44,6 +44,16 @@ export default function ReviewScreen() {
   const place = [draft.address, draft.city].filter(Boolean).join(", ");
   const statusLabel = draft.status === "fundet" ? "Fundet" : "Tabt";
 
+  // Close the whole flow and show the new item in the list.
+  const finish = useCallback(() => {
+    // Guards against a double tap navigating twice.
+    if (finished.current) return;
+    finished.current = true;
+    router.dismissAll();
+    router.back();
+    router.navigate("/genstande");
+  }, []);
+
   const publish = () => {
     if (published || !draft.status || !draft.category) return;
     addItem({
@@ -54,19 +64,11 @@ export default function ReviewScreen() {
       date: cardDate(date),
       category: draft.category,
       image: draft.photoUri ? { uri: draft.photoUri } : undefined,
+      coords: draft.coords ?? undefined,
     });
     setPublished(true);
+    finish();
   };
-
-  // After the confirmation: close the whole flow and show the new item.
-  const finish = useCallback(() => {
-    // Swipe and auto-close can both fire; only navigate once.
-    if (finished.current) return;
-    finished.current = true;
-    router.dismissAll();
-    router.back();
-    router.navigate("/genstande");
-  }, []);
 
   const rows: { label: string; value: string; href: Href }[] = [
     {

@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { ChevronDown, SlidersHorizontal } from "lucide-react-native";
 import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
@@ -106,7 +107,13 @@ export default function GenstandeScreen() {
       contentContainerStyle={styles.content}
       data={items}
       keyExtractor={(item) => item.id}
-      renderItem={({ item }) => <ItemCard item={item} variant="detailed" />}
+      renderItem={({ item }) => (
+        <ItemCard
+          item={item}
+          variant="detailed"
+          onPress={() => router.push(`/genstand/${item.id}`)}
+        />
+      )}
       ItemSeparatorComponent={Separator}
       ListHeaderComponent={header}
       ListEmptyComponent={
