@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Check, ChevronRight, Search } from "lucide-react-native";
+import { Check, ChevronDown, ChevronUp, Search } from "lucide-react-native";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -15,7 +15,6 @@ import {
 
 import { CreateStepFooter } from "@/components/create-item/create-step-footer";
 import { CreateStepHeader } from "@/components/create-item/create-step-header";
-import { PopupSheet } from "@/components/ui/popup-sheet";
 import { colors, fonts } from "@/constants/theme";
 import { useCreateItemDraft } from "@/context/create-item-draft";
 import { useScrollToFocusedField } from "@/hooks/use-keyboard";
@@ -118,8 +117,9 @@ export default function DescribeItemScreen() {
 
         <FieldLabel>KATEGORI</FieldLabel>
         <Pressable
-          onPress={() => setCategoryOpen(true)}
+          onPress={() => setCategoryOpen((open) => !open)}
           accessibilityRole="button"
+          aria-expanded={categoryOpen}
           accessibilityLabel={`Kategori: ${draft.category ?? "ikke valgt"}`}
           style={({ pressed }) => [
             styles.field,
@@ -134,8 +134,42 @@ export default function DescribeItemScreen() {
           >
             {draft.category ?? "Vælg kategori"}
           </Text>
-          <ChevronRight size={18} color={colors.ink} strokeWidth={2} />
+          {categoryOpen ? (
+            <ChevronUp size={18} color={colors.ink} strokeWidth={2} />
+          ) : (
+            <ChevronDown size={18} color={colors.ink} strokeWidth={2} />
+          )}
         </Pressable>
+
+        {categoryOpen && (
+          <View role="radiogroup" style={[styles.field, styles.dropdown]}>
+            {CATEGORIES.map((category, i) => {
+              const selected = draft.category === category;
+              return (
+                <Pressable
+                  key={category}
+                  onPress={() => {
+                    updateDraft({ category });
+                    setCategoryOpen(false);
+                  }}
+                  role="radio"
+                  aria-checked={selected}
+                  style={({ pressed }) => [
+                    styles.categoryRow,
+                    i > 0 && styles.categoryDivider,
+                    selected && styles.categorySelected,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.categoryText}>{category}</Text>
+                  {selected && (
+                    <Check size={18} color={colors.green} strokeWidth={2} />
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
 
         <FieldLabel optional>KENDETEGN</FieldLabel>
         <View
@@ -164,34 +198,6 @@ export default function DescribeItemScreen() {
         onNext={() => router.push("/opret/sted")}
         nextDisabled={!canContinue}
       />
-
-      <PopupSheet visible={categoryOpen} onClose={() => setCategoryOpen(false)}>
-        <View role="radiogroup">
-          {CATEGORIES.map((category) => {
-            const selected = draft.category === category;
-            return (
-              <Pressable
-                key={category}
-                onPress={() => {
-                  updateDraft({ category });
-                  setCategoryOpen(false);
-                }}
-                role="radio"
-                aria-checked={selected}
-                style={({ pressed }) => [
-                  styles.categoryRow,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.categoryText}>{category}</Text>
-                {selected && (
-                  <Check size={20} color={colors.green} strokeWidth={2} />
-                )}
-              </Pressable>
-            );
-          })}
-        </View>
-      </PopupSheet>
     </KeyboardAvoidingView>
   );
 }
@@ -320,11 +326,23 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: colors.textMuted,
   },
+  dropdown: {
+    marginTop: 6,
+    overflow: "hidden",
+  },
   categoryRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    minHeight: 50,
+    minHeight: 46,
+    paddingHorizontal: 16,
+  },
+  categoryDivider: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  categorySelected: {
+    backgroundColor: colors.page,
   },
   categoryText: {
     fontFamily: fonts.sans,
