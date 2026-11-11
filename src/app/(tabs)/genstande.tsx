@@ -2,10 +2,11 @@ import { ChevronDown, SlidersHorizontal } from "lucide-react-native";
 import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { ItemCard } from "@/components/item-card";
-import { SearchField } from "@/components/search-field";
+import { ItemCard } from "@/components/items/item-card";
+import { SearchField } from "@/components/ui/search-field";
 import { colors, fonts } from "@/constants/theme";
-import { MOCK_ITEMS, type ItemStatus } from "@/data/mock-items";
+import { useItems } from "@/context/items";
+import type { ItemStatus } from "@/data/mock-items";
 
 type StatusFilter = "alle" | ItemStatus;
 
@@ -16,13 +17,14 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
 ];
 
 export default function GenstandeScreen() {
+  const { items: allItems } = useItems();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("alle");
   const [newestFirst, setNewestFirst] = useState(true);
 
   const q = query.trim().toLowerCase();
-  // MOCK_ITEMS is ordered newest first.
-  const ordered = newestFirst ? MOCK_ITEMS : [...MOCK_ITEMS].reverse();
+  // The list is ordered newest first.
+  const ordered = newestFirst ? allItems : [...allItems].reverse();
   const items = ordered.filter(
     (item) =>
       (status === "alle" || item.status === status) &&

@@ -32,6 +32,28 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Hittegodscentralen bruger kameraet til at tage billeder af genstande, du har fundet eller mistet.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Hittegodscentralen bruger dine billeder, så du kan vælge et billede af en genstand.",
+          "microphonePermission": false
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Hittegodscentralen bruger din lokation til at udfylde, hvor genstanden blev fundet eller mistet."
+        }
       ]
     ],
     "experiments": {

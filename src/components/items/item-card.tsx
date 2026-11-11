@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { ChevronRight, ImageIcon, Map } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { StatusBadge } from "@/components/items/status-badge";
 import { colors, fonts } from "@/constants/theme";
 import type { Item } from "@/data/mock-items";
 
@@ -12,13 +13,7 @@ type Props = {
   onPress?: () => void;
 };
 
-const STATUS = {
-  fundet: { label: "FUNDET", color: colors.green },
-  tabt: { label: "TABT", color: colors.red },
-} as const;
-
 export function ItemCard({ item, variant = "compact", onPress }: Props) {
-  const status = STATUS[item.status];
   const detailed = variant === "detailed";
 
   return (
@@ -39,9 +34,7 @@ export function ItemCard({ item, variant = "compact", onPress }: Props) {
             <ImageIcon size={26} color={colors.textMuted} strokeWidth={1.5} />
           </View>
         )}
-        <View style={[styles.badge, { backgroundColor: status.color }]}>
-          <Text style={styles.badgeText}>{status.label}</Text>
-        </View>
+        <StatusBadge status={item.status} style={styles.badgeOnImage} />
       </View>
 
       <View style={[styles.body, detailed && styles.bodyDetailed]}>
@@ -116,19 +109,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.chip,
   },
-  badge: {
+  badgeOnImage: {
     position: "absolute",
     top: 8,
     left: 7,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  badgeText: {
-    fontFamily: fonts.sansBold,
-    fontSize: 9,
-    letterSpacing: 0.8,
-    color: colors.white,
   },
   body: {
     flex: 1,
