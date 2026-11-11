@@ -13,9 +13,9 @@ import {
   View,
 } from "react-native";
 
-import { CreateStepFooter } from "@/components/create-step-footer";
-import { CreateStepHeader } from "@/components/create-step-header";
-import { PopupSheet } from "@/components/popup-sheet";
+import { CreateStepFooter } from "@/components/create-item/create-step-footer";
+import { CreateStepHeader } from "@/components/create-item/create-step-header";
+import { PopupSheet } from "@/components/ui/popup-sheet";
 import { colors, fonts } from "@/constants/theme";
 import { useCreateItemDraft } from "@/context/create-item-draft";
 import { useScrollToFocusedField } from "@/hooks/use-keyboard";

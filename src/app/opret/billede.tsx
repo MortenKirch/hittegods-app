@@ -5,7 +5,7 @@ import { ChevronRight, CircleX } from "lucide-react-native";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { CreateStepHeader } from "@/components/create-step-header";
+import { CreateStepHeader } from "@/components/create-item/create-step-header";
 import { colors, fonts } from "@/constants/theme";
 import { useCreateItemDraft } from "@/context/create-item-draft";
 

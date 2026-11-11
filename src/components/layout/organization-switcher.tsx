@@ -1,7 +1,7 @@
 import { Check } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { PopupSheet } from "@/components/popup-sheet";
+import { PopupSheet } from "@/components/ui/popup-sheet";
 import { colors, fonts } from "@/constants/theme";
 import { useOrganization, type Organization } from "@/context/organization";
 

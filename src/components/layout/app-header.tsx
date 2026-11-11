@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BrandLogo } from "@/components/brand-logo";
-import { OrganizationSwitcher } from "@/components/organization-switcher";
+import { BrandLogo } from "@/components/layout/brand-logo";
+import { OrganizationSwitcher } from "@/components/layout/organization-switcher";
 import { colors, fonts } from "@/constants/theme";
 import { useOrganization } from "@/context/organization";
 

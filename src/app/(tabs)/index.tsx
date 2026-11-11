@@ -3,8 +3,8 @@ import { Link } from "expo-router";
 import { ChevronRight, Sparkles } from "lucide-react-native";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { ItemCard } from "@/components/item-card";
-import { SearchField } from "@/components/search-field";
+import { ItemCard } from "@/components/items/item-card";
+import { SearchField } from "@/components/ui/search-field";
 import { colors, fonts } from "@/constants/theme";
 import { useItems } from "@/context/items";
 

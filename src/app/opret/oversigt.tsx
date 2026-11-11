@@ -2,11 +2,12 @@ import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ChevronRight, ImageIcon, Map } from "lucide-react-native";
+import { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { CreateStepFooter } from "@/components/create-step-footer";
-import { CreateStepHeader } from "@/components/create-step-header";
-import { StatusBadge } from "@/components/item-card";
+import { CreateStepFooter } from "@/components/create-item/create-step-footer";
+import { CreateStepHeader } from "@/components/create-item/create-step-header";
+import { StatusBadge } from "@/components/items/status-badge";
 import { colors, fonts } from "@/constants/theme";
 import { useCreateItemDraft } from "@/context/create-item-draft";
 import { useItems } from "@/context/items";
@@ -36,13 +37,15 @@ function cardDate(date: Date) {
 export default function ReviewScreen() {
   const { draft } = useCreateItemDraft();
   const { addItem } = useItems();
+  const [published, setPublished] = useState(false);
+  const finished = useRef(false);
 
   const date = new Date(draft.date);
   const place = [draft.address, draft.city].filter(Boolean).join(", ");
   const statusLabel = draft.status === "fundet" ? "Fundet" : "Tabt";
 
   const publish = () => {
-    if (!draft.status || !draft.category) return;
+    if (published || !draft.status || !draft.category) return;
     addItem({
       status: draft.status,
       title: draft.title.trim(),
@@ -52,11 +55,18 @@ export default function ReviewScreen() {
       category: draft.category,
       image: draft.photoUri ? { uri: draft.photoUri } : undefined,
     });
-    // Close the whole flow and show the new item in the list.
+    setPublished(true);
+  };
+
+  // After the confirmation: close the whole flow and show the new item.
+  const finish = useCallback(() => {
+    // Swipe and auto-close can both fire; only navigate once.
+    if (finished.current) return;
+    finished.current = true;
     router.dismissAll();
     router.back();
     router.navigate("/genstande");
-  };
+  }, []);
 
   const rows: { label: string; value: string; href: Href }[] = [
     {
@@ -150,6 +160,7 @@ export default function ReviewScreen() {
         onBack={() => router.back()}
         onNext={publish}
         nextLabel="Opret opslag"
+        nextDisabled={published}
       />
     </View>
   );

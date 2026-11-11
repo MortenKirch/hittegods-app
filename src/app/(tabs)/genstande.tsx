@@ -2,8 +2,8 @@ import { ChevronDown, SlidersHorizontal } from "lucide-react-native";
 import { useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { ItemCard } from "@/components/item-card";
-import { SearchField } from "@/components/search-field";
+import { ItemCard } from "@/components/items/item-card";
+import { SearchField } from "@/components/ui/search-field";
 import { colors, fonts } from "@/constants/theme";
 import { useItems } from "@/context/items";
 import type { ItemStatus } from "@/data/mock-items";

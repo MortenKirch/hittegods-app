@@ -1,8 +1,8 @@
 import { router } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 
-import { AppHeader } from "@/components/app-header";
-import { BottomNav } from "@/components/bottom-nav";
+import { AppHeader } from "@/components/layout/app-header";
+import { BottomNav } from "@/components/layout/bottom-nav";
 
 export default function TabsLayout() {
   return (
