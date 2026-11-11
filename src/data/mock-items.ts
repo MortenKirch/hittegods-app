@@ -13,12 +13,15 @@ export type Item = {
   category: string;
   /** A `require(...)` or `{ uri }`; shows a placeholder when missing. */
   image?: ImageProps["source"];
+  /** Where it was found or lost, when known. */
+  coords?: { latitude: number; longitude: number };
 };
 
 // Placeholder data until the backend exists.
 export const MOCK_ITEMS: Item[] = [
   {
     id: "1",
+    coords: { latitude: 56.1535, longitude: 10.2141 },
     status: "fundet",
     title: "Brun læderpung",
     description: "Fundet ved caféområdet tæt på hovedindgangen",
@@ -37,6 +40,7 @@ export const MOCK_ITEMS: Item[] = [
   },
   {
     id: "3",
+    coords: { latitude: 56.1497, longitude: 10.2045 },
     status: "fundet",
     title: "Sort kortholder",
     description: "Lille kortholder med initialerne MK",

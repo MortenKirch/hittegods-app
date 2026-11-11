@@ -11,6 +11,7 @@ import { MOCK_ITEMS, type Item } from "@/data/mock-items";
 type ItemsContextValue = {
   /** Newest first. */
   items: Item[];
+  getItem: (id: string) => Item | undefined;
   /** Adds a new item at the top; the id is generated here. */
   addItem: (item: Omit<Item, "id">) => void;
 };
@@ -20,13 +21,15 @@ const ItemsContext = createContext<ItemsContextValue | null>(null);
 /** In-memory item list until there's a backend; resets on app restart. */
 export function ItemsProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState(MOCK_ITEMS);
-  const addItem = useCallback(
-    (item: Omit<Item, "id">) =>
-      setItems((list) => [{ ...item, id: String(Date.now()) }, ...list]),
-    [],
-  );
+  const addItem = useCallback((item: Omit<Item, "id">) => {
+    const id = String(Date.now());
+    setItems((list) => [{ ...item, id }, ...list]);
+  }, []);
+  const getItem = (id: string) => items.find((item) => item.id === id);
 
-  return <ItemsContext value={{ items, addItem }}>{children}</ItemsContext>;
+  return (
+    <ItemsContext value={{ items, getItem, addItem }}>{children}</ItemsContext>
+  );
 }
 
 export function useItems() {

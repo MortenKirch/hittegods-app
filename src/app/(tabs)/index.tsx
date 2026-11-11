@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import { ChevronRight, Sparkles } from "lucide-react-native";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -83,7 +83,11 @@ export default function HomeScreen() {
 
         <View style={styles.list}>
           {items.slice(0, 3).map((item) => (
-            <ItemCard key={item.id} item={item} />
+            <ItemCard
+              key={item.id}
+              item={item}
+              onPress={() => router.push(`/genstand/${item.id}`)}
+            />
           ))}
         </View>
       </View>
