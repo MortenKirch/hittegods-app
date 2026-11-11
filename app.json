@@ -47,6 +47,13 @@
           "photosPermission": "Hittegodscentralen bruger dine billeder, så du kan vælge et billede af en genstand.",
           "microphonePermission": false
         }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Hittegodscentralen bruger din lokation til at udfylde, hvor genstanden blev fundet eller mistet."
+        }
       ]
     ],
     "experiments": {

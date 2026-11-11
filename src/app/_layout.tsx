@@ -14,6 +14,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
+import { ItemsProvider } from "@/context/items";
 import { OrganizationProvider } from "@/context/organization";
 
 SplashScreen.preventAutoHideAsync();
@@ -37,14 +38,16 @@ export default function RootLayout() {
 
   return (
     <OrganizationProvider>
-      <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="opret"
-          options={{ presentation: "fullScreenModal" }}
-        />
-      </Stack>
+      <ItemsProvider>
+        <StatusBar style="light" />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="opret"
+            options={{ presentation: "fullScreenModal" }}
+          />
+        </Stack>
+      </ItemsProvider>
     </OrganizationProvider>
   );
 }

@@ -46,7 +46,7 @@ export default function DescribeItemScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <StatusBar style="dark" />
-      <CreateStepHeader step={2} />
+      <CreateStepHeader step={3} />
 
       <ScrollView
         ref={scrollRef}
@@ -143,7 +143,7 @@ export default function DescribeItemScreen() {
 
       <CreateStepFooter
         onBack={() => router.back()}
-        onNext={() => router.push("/opret/naeste")}
+        onNext={() => router.push("/opret/sted")}
         nextDisabled={!canContinue}
       />
 

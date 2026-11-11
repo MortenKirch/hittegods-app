@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors, fonts } from "@/constants/theme";
 
+/** The camera counts as step 1. */
 export const CREATE_STEP_COUNT = 5;
 
 /** "Opret genstand · Trin X af 5" header used on every create step. */

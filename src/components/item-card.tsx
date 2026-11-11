@@ -1,6 +1,13 @@
 import { Image } from "expo-image";
 import { ChevronRight, ImageIcon, Map } from "lucide-react-native";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
 import { colors, fonts } from "@/constants/theme";
 import type { Item } from "@/data/mock-items";
@@ -18,7 +25,6 @@ const STATUS = {
 } as const;
 
 export function ItemCard({ item, variant = "compact", onPress }: Props) {
-  const status = STATUS[item.status];
   const detailed = variant === "detailed";
 
   return (
@@ -39,9 +45,7 @@ export function ItemCard({ item, variant = "compact", onPress }: Props) {
             <ImageIcon size={26} color={colors.textMuted} strokeWidth={1.5} />
           </View>
         )}
-        <View style={[styles.badge, { backgroundColor: status.color }]}>
-          <Text style={styles.badgeText}>{status.label}</Text>
-        </View>
+        <StatusBadge status={item.status} style={styles.badgeOnImage} />
       </View>
 
       <View style={[styles.body, detailed && styles.bodyDetailed]}>
@@ -81,6 +85,21 @@ export function ItemCard({ item, variant = "compact", onPress }: Props) {
   );
 }
 
+export function StatusBadge({
+  status,
+  style,
+}: {
+  status: Item["status"];
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { label, color } = STATUS[status];
+  return (
+    <View style={[styles.badge, { backgroundColor: color }, style]}>
+      <Text style={styles.badgeText}>{label}</Text>
+    </View>
+  );
+}
+
 const IMAGE_WIDTH = 82;
 
 const styles = StyleSheet.create({
@@ -116,10 +135,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.chip,
   },
-  badge: {
+  badgeOnImage: {
     position: "absolute",
     top: 8,
     left: 7,
+  },
+  badge: {
+    alignSelf: "flex-start",
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,

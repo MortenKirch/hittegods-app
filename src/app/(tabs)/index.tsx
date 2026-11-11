@@ -6,12 +6,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ItemCard } from "@/components/item-card";
 import { SearchField } from "@/components/search-field";
 import { colors, fonts } from "@/constants/theme";
-import { MOCK_ITEMS } from "@/data/mock-items";
+import { useItems } from "@/context/items";
 
 /** How far the content panel overlaps the hero image. */
 const PANEL_OVERLAP = 28;
 
 export default function HomeScreen() {
+  const { items } = useItems();
+
   return (
     <ScrollView
       style={styles.scroll}
@@ -80,7 +82,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.list}>
-          {MOCK_ITEMS.map((item) => (
+          {items.slice(0, 3).map((item) => (
             <ItemCard key={item.id} item={item} />
           ))}
         </View>

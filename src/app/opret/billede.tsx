@@ -9,7 +9,7 @@ import { CreateStepHeader } from "@/components/create-step-header";
 import { colors, fonts } from "@/constants/theme";
 import { useCreateItemDraft } from "@/context/create-item-draft";
 
-/** Step 1: confirm the photo just taken or picked. */
+/** Step 2 (the camera is step 1): confirm the photo just taken or picked. */
 export default function ConfirmPhotoScreen() {
   const insets = useSafeAreaInsets();
   const { draft, setPhotoUri } = useCreateItemDraft();
@@ -24,7 +24,7 @@ export default function ConfirmPhotoScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="dark" />
-      <CreateStepHeader step={1} />
+      <CreateStepHeader step={2} />
 
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.eyebrow}>BILLEDE</Text>
