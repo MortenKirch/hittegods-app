@@ -20,8 +20,10 @@ import {
   Text,
   View,
 } from "react-native";
+import { useCallback } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { SuccessDialog } from "@/components/create-item/success-dialog";
 import { MapPreview } from "@/components/items/map-preview";
 import { StatusBadge } from "@/components/items/status-badge";
 import { colors, fonts } from "@/constants/theme";
@@ -47,7 +49,16 @@ function openInMaps(item: Item) {
 }
 
 export default function ItemDetailsScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `created` is set by the create flow right after publishing.
+  const { id, created } = useLocalSearchParams<{
+    id: string;
+    created?: string;
+  }>();
+  // Clear the param so the confirmation doesn't come back on its own.
+  const closeSuccess = useCallback(
+    () => router.setParams({ created: undefined }),
+    [],
+  );
   const { getItem } = useItems();
   const insets = useSafeAreaInsets();
   const item = getItem(id);
@@ -164,6 +175,8 @@ export default function ItemDetailsScreen() {
           <MessageSquareText size={18} color={colors.white} strokeWidth={2} />
         </Pressable>
       </View>
+
+      <SuccessDialog visible={created === "1"} onClose={closeSuccess} />
     </View>
   );
 }

@@ -44,19 +44,22 @@ export default function ReviewScreen() {
   const place = [draft.address, draft.city].filter(Boolean).join(", ");
   const statusLabel = draft.status === "fundet" ? "Fundet" : "Tabt";
 
-  // Close the whole flow and show the new item in the list.
-  const finish = useCallback(() => {
+  // Close the whole flow and open the new item, where the
+  // "Opslaget er oprettet" confirmation pops up. Genstande sits underneath,
+  // so the back arrow leads to the list.
+  const finish = useCallback((id: string) => {
     // Guards against a double tap navigating twice.
     if (finished.current) return;
     finished.current = true;
     router.dismissAll();
     router.back();
     router.navigate("/genstande");
+    router.push({ pathname: "/genstand/[id]", params: { id, created: "1" } });
   }, []);
 
   const publish = () => {
     if (published || !draft.status || !draft.category) return;
-    addItem({
+    const id = addItem({
       status: draft.status,
       title: draft.title.trim(),
       description: draft.description.trim(),
@@ -67,7 +70,7 @@ export default function ReviewScreen() {
       coords: draft.coords ?? undefined,
     });
     setPublished(true);
-    finish();
+    finish(id);
   };
 
   const rows: { label: string; value: string; href: Href }[] = [
