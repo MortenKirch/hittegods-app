@@ -12,8 +12,8 @@ type ItemsContextValue = {
   /** Newest first. */
   items: Item[];
   getItem: (id: string) => Item | undefined;
-  /** Adds a new item at the top; the id is generated here. */
-  addItem: (item: Omit<Item, "id">) => void;
+  /** Adds a new item at the top and returns its generated id. */
+  addItem: (item: Omit<Item, "id">) => string;
 };
 
 const ItemsContext = createContext<ItemsContextValue | null>(null);
@@ -24,6 +24,7 @@ export function ItemsProvider({ children }: { children: ReactNode }) {
   const addItem = useCallback((item: Omit<Item, "id">) => {
     const id = String(Date.now());
     setItems((list) => [{ ...item, id }, ...list]);
+    return id;
   }, []);
   const getItem = (id: string) => items.find((item) => item.id === id);
 
