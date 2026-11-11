@@ -1,4 +1,4 @@
-import { Check, X } from "lucide-react-native";
+import { Check } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { PopupSheet } from "@/components/popup-sheet";
@@ -22,18 +22,7 @@ export function OrganizationSwitcher({ visible, onClose }: Props) {
     <PopupSheet visible={visible} onClose={onClose}>
       <Text style={styles.eyebrow}>VISNING</Text>
 
-      <View style={styles.titleRow}>
-        <Text style={styles.title}>Skift organisation</Text>
-        <Pressable
-          onPress={onClose}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel="Luk"
-          style={({ pressed }) => pressed && styles.pressed}
-        >
-          <X size={26} color={colors.ink} strokeWidth={1.75} />
-        </Pressable>
-      </View>
+      <Text style={styles.title}>Skift organisation</Text>
 
       <Text style={styles.description}>
         Vælg om du vil se hele netværket eller kun én organisation.
@@ -79,15 +68,8 @@ const styles = StyleSheet.create({
     letterSpacing: 1.6,
     color: colors.red,
   },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    marginTop: 8,
-  },
   title: {
-    flexShrink: 1,
+    marginTop: 8,
     fontFamily: fonts.serif,
     fontSize: 30,
     color: colors.ink,

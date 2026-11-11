@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { ImageIcon, Map } from "lucide-react-native";
+import { ChevronRight, ImageIcon, Map } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts } from "@/constants/theme";
@@ -7,6 +7,8 @@ import type { Item } from "@/data/mock-items";
 
 type Props = {
   item: Item;
+  /** `compact` (front page) shows the category; `detailed` is taller with a "Se genstand" link. */
+  variant?: "compact" | "detailed";
   onPress?: () => void;
 };
 
@@ -15,16 +17,21 @@ const STATUS = {
   tabt: { label: "TABT", color: colors.red },
 } as const;
 
-export function ItemCard({ item, onPress }: Props) {
+export function ItemCard({ item, variant = "compact", onPress }: Props) {
   const status = STATUS[item.status];
+  const detailed = variant === "detailed";
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.card,
+        detailed && styles.cardDetailed,
+        pressed && styles.pressed,
+      ]}
     >
-      <View style={styles.imageWrap}>
+      <View style={[styles.imageWrap, detailed && styles.imageWrapDetailed]}>
         {item.image ? (
           <Image source={item.image} style={styles.image} contentFit="cover" />
         ) : (
@@ -37,7 +44,7 @@ export function ItemCard({ item, onPress }: Props) {
         </View>
       </View>
 
-      <View style={styles.body}>
+      <View style={[styles.body, detailed && styles.bodyDetailed]}>
         <View style={styles.meta}>
           <Map size={14} color={colors.textMuted} strokeWidth={1.75} />
           <Text style={styles.metaText} numberOfLines={1}>
@@ -46,16 +53,29 @@ export function ItemCard({ item, onPress }: Props) {
           <Text style={styles.metaDate}>{item.date}</Text>
         </View>
 
-        <Text style={styles.title} numberOfLines={1}>
+        <Text
+          style={[styles.title, detailed && styles.titleDetailed]}
+          numberOfLines={detailed ? 2 : 1}
+        >
           {item.title}
         </Text>
-        <Text style={styles.description} numberOfLines={2}>
+        <Text
+          style={[styles.description, detailed && styles.descriptionDetailed]}
+          numberOfLines={detailed ? 3 : 2}
+        >
           {item.description}
         </Text>
 
-        <View style={styles.chip}>
-          <Text style={styles.chipText}>{item.category}</Text>
-        </View>
+        {detailed ? (
+          <View style={styles.link}>
+            <Text style={styles.linkText}>Se genstand</Text>
+            <ChevronRight size={16} color={colors.ink} strokeWidth={2} />
+          </View>
+        ) : (
+          <View style={styles.chip}>
+            <Text style={styles.chipText}>{item.category}</Text>
+          </View>
+        )}
       </View>
     </Pressable>
   );
@@ -74,15 +94,22 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     boxShadow: "0 2px 6px rgba(54, 35, 27, 0.06)",
   },
+  cardDetailed: {
+    minHeight: 128,
+    borderRadius: 14,
+  },
   pressed: {
     opacity: 0.85,
   },
   imageWrap: {
     width: IMAGE_WIDTH,
   },
+  imageWrapDetailed: {
+    width: "30%",
+  },
   image: {
     flex: 1,
-    width: IMAGE_WIDTH,
+    width: "100%",
   },
   imagePlaceholder: {
     alignItems: "center",
@@ -109,6 +136,11 @@ const styles = StyleSheet.create({
     paddingTop: 9,
     paddingBottom: 10,
   },
+  bodyDetailed: {
+    paddingHorizontal: 12,
+    paddingTop: 12,
+    paddingBottom: 12,
+  },
   meta: {
     flexDirection: "row",
     alignItems: "center",
@@ -131,11 +163,32 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: colors.ink,
   },
+  titleDetailed: {
+    marginTop: 12,
+    fontSize: 20,
+  },
   description: {
     marginTop: 2,
     fontFamily: fonts.sans,
     fontSize: 11,
     color: colors.textMuted,
+  },
+  descriptionDetailed: {
+    marginTop: 4,
+    fontSize: 12.5,
+    lineHeight: 17,
+  },
+  link: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: "auto",
+    paddingTop: 12,
+  },
+  linkText: {
+    fontFamily: fonts.sansBold,
+    fontSize: 13,
+    color: colors.ink,
   },
   chip: {
     alignSelf: "flex-start",

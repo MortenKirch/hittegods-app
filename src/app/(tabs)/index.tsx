@@ -1,16 +1,10 @@
 import { Image } from "expo-image";
 import { Link } from "expo-router";
-import { ChevronRight, Search, Sparkles } from "lucide-react-native";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ChevronRight, Sparkles } from "lucide-react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ItemCard } from "@/components/item-card";
+import { SearchField } from "@/components/search-field";
 import { colors, fonts } from "@/constants/theme";
 import { MOCK_ITEMS } from "@/data/mock-items";
 
@@ -46,15 +40,7 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.panel}>
-        <View style={styles.search}>
-          <Search size={20} color={colors.brown} strokeWidth={2} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Søg efter genstand, sted eller by"
-            placeholderTextColor={colors.textMuted}
-            returnKeyType="search"
-          />
-        </View>
+        <SearchField />
 
         <View style={styles.actions}>
           <Pressable
@@ -159,24 +145,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: colors.page,
-  },
-  search: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    height: 46,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.cream,
-  },
-  searchInput: {
-    flex: 1,
-    height: "100%",
-    fontFamily: fonts.sans,
-    fontSize: 15,
-    color: colors.ink,
   },
   actions: {
     flexDirection: "row",
