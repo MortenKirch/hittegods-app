@@ -55,8 +55,18 @@ type CreateItemDraftContextValue = {
 const CreateItemDraftContext =
   createContext<CreateItemDraftContextValue | null>(null);
 
-export function CreateItemDraftProvider({ children }: { children: ReactNode }) {
-  const [draft, setDraft] = useState(emptyDraft);
+export function CreateItemDraftProvider({
+  initialStatus = null,
+  children,
+}: {
+  /** Preselects Tabt/Fundet, e.g. from the front page buttons. */
+  initialStatus?: ItemStatus | null;
+  children: ReactNode;
+}) {
+  const [draft, setDraft] = useState(() => ({
+    ...emptyDraft(),
+    status: initialStatus,
+  }));
 
   // Stable so screens can safely use it in effects.
   const updateDraft = useCallback(

@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { Link, router } from "expo-router";
-import { ChevronRight, Sparkles } from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ItemCard } from "@/components/items/item-card";
@@ -29,7 +29,6 @@ export default function HomeScreen() {
         <View style={styles.heroShade} />
         <View style={styles.heroText}>
           <View style={styles.eyebrow}>
-            <Sparkles size={15} color={colors.gold} strokeWidth={1.75} />
             <Text style={styles.eyebrowText}>LOST & FOUND DANMARK</Text>
           </View>
           <Text style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit>
@@ -46,6 +45,9 @@ export default function HomeScreen() {
 
         <View style={styles.actions}>
           <Pressable
+            onPress={() =>
+              router.push({ pathname: "/opret", params: { status: "tabt" } })
+            }
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.action,
@@ -58,6 +60,9 @@ export default function HomeScreen() {
             </Text>
           </Pressable>
           <Pressable
+            onPress={() =>
+              router.push({ pathname: "/opret", params: { status: "fundet" } })
+            }
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.action,

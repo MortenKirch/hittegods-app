@@ -24,9 +24,20 @@ import type { ItemStatus } from "@/data/mock-items";
 
 const DESCRIPTION_MAX = 160;
 
-const STATUS_OPTIONS: { value: ItemStatus; label: string; color: string }[] = [
-  { value: "tabt", label: "Tabt", color: colors.gold },
-  { value: "fundet", label: "Fundet", color: colors.green },
+const STATUS_OPTIONS: {
+  value: ItemStatus;
+  label: string;
+  /** Background and text colour when selected. */
+  color: string;
+  textColor: string;
+}[] = [
+  { value: "tabt", label: "Tabt", color: colors.gold, textColor: colors.ink },
+  {
+    value: "fundet",
+    label: "Fundet",
+    color: colors.green,
+    textColor: colors.white,
+  },
 ];
 
 /** Describe the item: lost/found, title, category and optional features. */
@@ -79,7 +90,14 @@ export default function DescribeItemScreen() {
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.statusText}>{option.label}</Text>
+                <Text
+                  style={[
+                    styles.statusText,
+                    selected && { color: option.textColor },
+                  ]}
+                >
+                  {option.label}
+                </Text>
               </Pressable>
             );
           })}
