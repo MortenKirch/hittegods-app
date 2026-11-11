@@ -20,6 +20,7 @@ export const colors = {
   border: "#E6DFD5",
   chip: "#EEEAE4",
   handle: "#D9D2C8",
+  camera: "#1E1915",
 };
 
 export const fonts = {

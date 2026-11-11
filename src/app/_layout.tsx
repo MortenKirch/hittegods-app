@@ -38,7 +38,13 @@ export default function RootLayout() {
   return (
     <OrganizationProvider>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="opret"
+          options={{ presentation: "fullScreenModal" }}
+        />
+      </Stack>
     </OrganizationProvider>
   );
 }
