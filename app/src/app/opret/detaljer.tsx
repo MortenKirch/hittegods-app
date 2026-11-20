@@ -19,7 +19,7 @@ import { colors, fonts } from "@/constants/theme";
 import { useCreateItemDraft } from "@/context/create-item-draft";
 import { useScrollToFocusedField } from "@/hooks/use-keyboard";
 import { CATEGORIES } from "@/data/categories";
-import type { ItemStatus } from "@/data/mock-items";
+import type { ItemStatus } from "@/data/item";
 
 const DESCRIPTION_MAX = 160;
 

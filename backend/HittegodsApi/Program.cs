@@ -24,6 +24,7 @@ void ConfigureSupabaseHttp(HttpClient client)
 }
 builder.Services.AddHttpClient<AuthService>(ConfigureSupabaseHttp);
 builder.Services.AddHttpClient<UserService>(ConfigureSupabaseHttp);
+builder.Services.AddHttpClient<ItemService>(ConfigureSupabaseHttp);
 
 // Tjekker access tokens fra appen ("Authorization: Bearer <token>").
 // Et token er gyldigt, når det er signeret af Supabase, ikke er udløbet,

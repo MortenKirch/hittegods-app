@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EditProfileSheet } from "@/components/profile/edit-profile-sheet";
-import initials from "@/lib/utils";
+import { initials } from "@/lib/utils";
 import { colors, fonts } from "@/constants/theme";
 import { useAuth } from "@/context/auth";
 import { useProfile } from "@/hooks/use-profile";

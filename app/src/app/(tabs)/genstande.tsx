@@ -1,13 +1,21 @@
 import { router } from "expo-router";
 import { ChevronDown, SlidersHorizontal } from "lucide-react-native";
 import { useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { ItemCard } from "@/components/items/item-card";
 import { SearchField } from "@/components/ui/search-field";
 import { colors, fonts } from "@/constants/theme";
-import { useItems } from "@/context/items";
-import type { ItemStatus } from "@/data/mock-items";
+import type { ItemStatus } from "@/data/item";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useItemList } from "@/hooks/use-item-list";
 
 type StatusFilter = "alle" | ItemStatus;
 
@@ -17,23 +25,29 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "fundet", label: "Fundet" },
 ];
 
+/** The backend's name for each filter ("alle" sends no filter). */
+const STATUS_TO_TYPE = { alle: undefined, tabt: "lost", fundet: "found" } as const;
+
+/** How many items are fetched at a time while scrolling. */
+const PAGE_SIZE = 10;
+
 export default function GenstandeScreen() {
-  const { items: allItems } = useItems();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("alle");
   const [newestFirst, setNewestFirst] = useState(true);
 
-  const q = query.trim().toLowerCase();
-  // The list is ordered newest first.
-  const ordered = newestFirst ? allItems : [...allItems].reverse();
-  const items = ordered.filter(
-    (item) =>
-      (status === "alle" || item.status === status) &&
-      (!q ||
-        [item.title, item.description, item.location, item.category].some(
-          (field) => field.toLowerCase().includes(q),
-        )),
-  );
+  // Filtering, searching and sorting happen in the backend, so they also
+  // cover the items that haven't been fetched yet.
+  const search = useDebouncedValue(query);
+  const { items, total, loading, loadingMore, error, loadMore, reload } =
+    useItemList(
+      {
+        type: STATUS_TO_TYPE[status],
+        search,
+        sort: newestFirst ? "newest" : "oldest",
+      },
+      PAGE_SIZE,
+    );
 
   const header = (
     <View style={styles.header}>
@@ -84,7 +98,7 @@ export default function GenstandeScreen() {
 
       <View style={styles.resultsRow}>
         <Text style={styles.count}>
-          {items.length} {items.length === 1 ? "genstand" : "genstande"}
+          {loading ? " " : `${total} ${total === 1 ? "genstand" : "genstande"}`}
         </Text>
         <Pressable
           onPress={() => setNewestFirst((v) => !v)}
@@ -116,8 +130,27 @@ export default function GenstandeScreen() {
       )}
       ItemSeparatorComponent={Separator}
       ListHeaderComponent={header}
+      // Fetch the next 10 when the user is half a screen from the bottom.
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.5}
+      ListFooterComponent={
+        loadingMore ? (
+          <ActivityIndicator style={styles.footer} color={colors.brownLight} />
+        ) : undefined
+      }
       ListEmptyComponent={
-        <Text style={styles.empty}>Ingen genstande matcher din søgning.</Text>
+        loading ? (
+          <ActivityIndicator style={styles.footer} color={colors.brownLight} />
+        ) : error ? (
+          <View style={styles.footer}>
+            <Text style={styles.empty}>Kunne ikke hente genstande.</Text>
+            <Pressable onPress={reload} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.retryText}>Prøv igen</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Text style={styles.empty}>Ingen genstande matcher din søgning.</Text>
+        )
       }
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -241,5 +274,15 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 14,
     color: colors.textMuted,
+  },
+  footer: {
+    marginTop: 24,
+    alignItems: "center",
+    gap: 8,
+  },
+  retryText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 14,
+    color: colors.brownLight,
   },
 });

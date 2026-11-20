@@ -28,7 +28,7 @@ import { MapPreview } from "@/components/items/map-preview";
 import { StatusBadge } from "@/components/items/status-badge";
 import { colors, fonts } from "@/constants/theme";
 import { useItems } from "@/context/items";
-import type { Item } from "@/data/mock-items";
+import type { Item } from "@/data/item";
 
 function goBack() {
   if (router.canGoBack()) router.back();

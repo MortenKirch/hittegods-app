@@ -1,0 +1,36 @@
+using System.Net.Http.Headers;
+using HittegodsApi.Models;
+using HittegodsApi.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace HittegodsApi.Controllers;
+
+[ApiController]
+[Route("items")]  // Every endpoint in this controller starts with /items
+[Authorize]       // Every endpoint needs a valid access token, otherwise 401
+public class ItemController(ItemService items) : ControllerBase
+{
+    // The raw token from the "Authorization: Bearer <token>" header, sent on to Supabase.
+    private string AccessToken =>
+        AuthenticationHeaderValue.Parse(Request.Headers.Authorization!).Parameter!;
+
+    // GET /items: one page of lost and found items, newest first.
+    // Front page:    GET /items?limit=6
+    // Genstande tab: GET /items?limit=10&offset=0, then offset=10, offset=20, ...
+    // [FromQuery] = the values come from the URL after the "?".
+    [HttpGet]
+    public async Task<IActionResult> GetItems([FromQuery] ItemQuery query)
+    {
+        // BadRequest = status 400: the app asked for something that doesn't make sense.
+        if (query.Limit < 1 || query.Limit > 50)
+            return BadRequest(new { message = "limit skal være mellem 1 og 50" });
+        if (query.Offset < 0)
+            return BadRequest(new { message = "offset må ikke være negativ" });
+
+        var page = await items.GetItemsAsync(query, AccessToken);
+
+        // Ok = status 200: the page is sent as JSON.
+        return Ok(page);
+    }
+}

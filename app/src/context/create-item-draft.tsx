@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 
-import type { ItemStatus } from "@/data/mock-items";
+import type { ItemStatus } from "@/data/item";
 
 /** The item being created across the "Opret genstand" steps. */
 export type CreateItemDraft = {

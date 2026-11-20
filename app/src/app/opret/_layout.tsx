@@ -1,7 +1,7 @@
 import { Stack, useGlobalSearchParams } from "expo-router";
 
 import { CreateItemDraftProvider } from "@/context/create-item-draft";
-import type { ItemStatus } from "@/data/mock-items";
+import type { ItemStatus } from "@/data/item";
 
 function parseStatus(value: unknown): ItemStatus | null {
   return value === "tabt" || value === "fundet" ? value : null;

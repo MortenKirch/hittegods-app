@@ -1,18 +1,28 @@
 import { Image } from "expo-image";
 import { Link, router } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { ItemCard } from "@/components/items/item-card";
 import { SearchField } from "@/components/ui/search-field";
 import { colors, fonts } from "@/constants/theme";
-import { useItems } from "@/context/items";
+import { useItemList } from "@/hooks/use-item-list";
 
 /** How far the content panel overlaps the hero image. */
 const PANEL_OVERLAP = 28;
 
+/** How many of the newest items the front page shows. */
+const LATEST_COUNT = 6;
+
 export default function HomeScreen() {
-  const { items } = useItems();
+  const { items, loading, error, reload } = useItemList({}, LATEST_COUNT);
 
   return (
     <ScrollView
@@ -86,15 +96,30 @@ export default function HomeScreen() {
           </Link>
         </View>
 
-        <View style={styles.list}>
-          {items.slice(0, 3).map((item) => (
-            <ItemCard
-              key={item.id}
-              item={item}
-              onPress={() => router.push(`/genstand/${item.id}`)}
-            />
-          ))}
-        </View>
+        {loading ? (
+          <ActivityIndicator style={styles.status} color={colors.brownLight} />
+        ) : error ? (
+          <View style={styles.status}>
+            <Text style={styles.statusText}>Kunne ikke hente genstande.</Text>
+            <Pressable onPress={reload} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.retryText}>Prøv igen</Text>
+            </Pressable>
+          </View>
+        ) : items.length === 0 ? (
+          <Text style={[styles.status, styles.statusText]}>
+            Der er ingen genstande endnu.
+          </Text>
+        ) : (
+          <View style={styles.list}>
+            {items.map((item) => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                onPress={() => router.push(`/genstand/${item.id}`)}
+              />
+            ))}
+          </View>
+        )}
       </View>
     </ScrollView>
   );
@@ -212,5 +237,21 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 10,
+  },
+  status: {
+    marginTop: 24,
+    alignItems: "center",
+    gap: 8,
+    textAlign: "center",
+  },
+  statusText: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.textMuted,
+  },
+  retryText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 14,
+    color: colors.brownLight,
   },
 });
