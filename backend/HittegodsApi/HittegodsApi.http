@@ -1,6 +1,24 @@
 @HittegodsApi_HostAddress = http://localhost:5096
 
-GET {{HittegodsApi_HostAddress}}/weatherforecast/
-Accept: application/json
+### Log ind
+# @name login
+POST {{HittegodsApi_HostAddress}}/auth/login
+Content-Type: application/json
 
-###
+{
+  "email": "test@test.dk",
+  "password": "test123"
+}
+
+### Hvem er jeg? (bruger tokenet fra login)
+GET {{HittegodsApi_HostAddress}}/auth/me
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+
+### Nyt access token (bruger refresh tokenet fra login, som kun virker én gang)
+POST {{HittegodsApi_HostAddress}}/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{login.response.body.$.refreshToken}}"
+}

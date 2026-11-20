@@ -54,7 +54,8 @@
         {
           "locationWhenInUsePermission": "Hittegodscentralen bruger din lokation til at udfylde, hvor genstanden blev fundet eller mistet."
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

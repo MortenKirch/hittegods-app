@@ -14,6 +14,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
+import { AuthProvider, useAuth } from "@/context/auth";
 import { ItemsProvider } from "@/context/items";
 import { OrganizationProvider } from "@/context/organization";
 
@@ -28,26 +29,45 @@ export default function RootLayout() {
     DMSans_600SemiBold,
     DMSans_700Bold,
   });
-  const ready = fontsLoaded || !!fontError;
-
-  useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
-
-  if (!ready) return null;
+  // The splash screen is hidden by RootStack once the saved login is read too.
+  if (!fontsLoaded && !fontError) return null;
 
   return (
-    <OrganizationProvider>
-      <ItemsProvider>
-        <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen
-            name="opret"
-            options={{ presentation: "fullScreenModal" }}
-          />
-        </Stack>
-      </ItemsProvider>
-    </OrganizationProvider>
+    <AuthProvider>
+      <OrganizationProvider>
+        <ItemsProvider>
+          <StatusBar style="light" />
+          <RootStack />
+        </ItemsProvider>
+      </OrganizationProvider>
+    </AuthProvider>
+  );
+}
+
+/** Shows the welcome/login screens until the user logs in. */
+function RootStack() {
+  const { isSignedIn, isReady } = useAuth();
+
+  useEffect(() => {
+    if (isReady) SplashScreen.hideAsync();
+  }, [isReady]);
+
+  // Wait so a saved login doesn't flash the welcome screen first.
+  if (!isReady) return null;
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={isSignedIn}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="opret"
+          options={{ presentation: "fullScreenModal" }}
+        />
+        <Stack.Screen name="genstand/[id]" />
+      </Stack.Protected>
+      <Stack.Protected guard={!isSignedIn}>
+        <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
+      </Stack.Protected>
+    </Stack>
   );
 }
