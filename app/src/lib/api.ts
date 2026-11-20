@@ -23,9 +23,13 @@ export class ApiError extends Error {
 
 /** The server could not be reached at all (not running, wrong address). */
 export class NetworkError extends Error {
-  constructor() {
+  /** What fetch itself said, e.g. "Network request failed". For debugging. */
+  reason: string;
+
+  constructor(reason: unknown) {
     super("Kan ikke få forbindelse til serveren.");
     this.name = "NetworkError";
+    this.reason = reason instanceof Error ? reason.message : String(reason);
   }
 }
 
@@ -35,29 +39,60 @@ type RequestOptions = {
   token?: string;
 };
 
-/** Sends a JSON request to the backend and returns the parsed JSON answer. */
+/**
+ * The best explanation in an error answer from the backend:
+ * - our own errors:            { "message": "..." }
+ * - ASP.NET validation errors: { "title": "...", "errors": { "City": ["..."] } }
+ * - crashes (500):             plain text with the exception's message
+ */
+function errorMessage(text: string, status: number) {
+  try {
+    const data = JSON.parse(text);
+    if (data?.message) return String(data.message);
+    if (data?.errors) {
+      const details = Object.entries(data.errors as Record<string, string[]>)
+        .map(([field, problems]) => `${field}: ${problems.join(", ")}`)
+        .join("\n");
+      return `${data.title ?? "Ugyldige data"}\n${details}`;
+    }
+    if (data?.title) return String(data.title);
+  } catch {
+    // Not JSON: fall through to the plain text.
+  }
+  // Only the first line of a crash: the exception's message, not the stack trace.
+  return text.split("\n")[0].slice(0, 300) || `Fejl ${status}`;
+}
+
+/**
+ * Sends a request to the backend and returns the parsed JSON answer.
+ * `body` is sent as JSON, or as a form when it is a FormData (for files).
+ */
 export async function apiRequest<T>(
   path: string,
   { method = "GET", body, token }: RequestOptions = {},
 ): Promise<T> {
+  // A form sets its own Content-Type (with the boundary between its parts).
+  const isForm = body instanceof FormData;
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers: {
         Accept: "application/json",
-        ...(body !== undefined && { "Content-Type": "application/json" }),
+        ...(body !== undefined && !isForm && { "Content-Type": "application/json" }),
         ...(token && { Authorization: `Bearer ${token}` }),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: isForm ? body : body !== undefined ? JSON.stringify(body) : undefined,
     });
-  } catch {
-    throw new NetworkError();
+  } catch (error) {
+    // Shows up in the terminal running "expo start", with the address used.
+    if (__DEV__) console.warn(`${method} ${API_URL}${path} failed:`, error);
+    throw new NetworkError(error);
   }
 
   if (!response.ok) {
-    const data = await response.json().catch(() => null);
-    throw new ApiError(response.status, data?.message ?? `Fejl ${response.status}`);
+    const text = await response.text().catch(() => "");
+    throw new ApiError(response.status, errorMessage(text, response.status));
   }
 
   if (response.status === 204) return undefined as T;

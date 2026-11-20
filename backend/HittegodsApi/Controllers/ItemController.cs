@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Security.Claims;
 using HittegodsApi.Models;
 using HittegodsApi.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -32,5 +33,25 @@ public class ItemController(ItemService items) : ControllerBase
 
         // Ok = status 200: the page is sent as JSON.
         return Ok(page);
+    }
+
+    // POST /items: creates a lost or found item, with an optional picture.
+    // [FromForm] = the values come from a form ("multipart/form-data"), not JSON,
+    // because the request can contain a picture file.
+    [HttpPost]
+    public async Task<IActionResult> CreateItem([FromForm] CreateItemRequest request)
+    {
+        // BadRequest = status 400: something required is missing or wrong.
+        if (request.Type is not ("lost" or "found"))
+            return BadRequest(new { message = "type skal være \"lost\" eller \"found\"" });
+        if (string.IsNullOrWhiteSpace(request.Title))
+            return BadRequest(new { message = "Skriv hvad genstanden er" });
+
+        // The owner is always the logged-in user, read from the token, never from the app.
+        var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var id = await items.CreateItemAsync(userId, AccessToken, request);
+
+        // Ok = status 200: created. The new id is sent back so the app can open the item.
+        return Ok(new CreateItemResponse { Id = id });
     }
 }

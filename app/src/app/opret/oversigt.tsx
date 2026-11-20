@@ -1,16 +1,29 @@
+import { File } from "expo-file-system";
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ChevronRight, ImageIcon, Map } from "lucide-react-native";
 import { useCallback, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { CreateStepFooter } from "@/components/create-item/create-step-footer";
 import { CreateStepHeader } from "@/components/create-item/create-step-header";
 import { StatusBadge } from "@/components/items/status-badge";
 import { colors, fonts } from "@/constants/theme";
-import { useCreateItemDraft } from "@/context/create-item-draft";
+import { useAuth } from "@/context/auth";
+import {
+  useCreateItemDraft,
+  type CreateItemDraft,
+} from "@/context/create-item-draft";
 import { useItems } from "@/context/items";
+import { ApiError, NetworkError } from "@/lib/api";
 
 const numericDate = new Intl.DateTimeFormat("da-DK", {
   day: "2-digit",
@@ -33,11 +46,42 @@ function cardDate(date: Date) {
   return sameDay ? `I dag, ${time.format(now)}` : shortDate.format(date);
 }
 
+/**
+ * The draft as a form for POST /items. A form (not JSON) is used because it
+ * can carry the photo file. Every value in a form is text, so numbers and
+ * dates are turned into strings.
+ */
+function draftToForm(draft: CreateItemDraft) {
+  const form = new FormData();
+  form.append("type", draft.status === "fundet" ? "found" : "lost");
+  form.append("title", draft.title.trim());
+  form.append("description", draft.description.trim());
+  form.append("categoryId", String(draft.categoryId));
+  form.append("address", draft.address.trim());
+  form.append("region", draft.region.trim());
+  form.append("postalCode", draft.postalCode.trim());
+  form.append("city", draft.city.trim());
+  form.append("occurredAt", draft.date);
+  if (draft.coords) {
+    form.append("latitude", String(draft.coords.latitude));
+    form.append("longitude", String(draft.coords.longitude));
+    // Whether it's the phone's own position, or looked up from the address.
+    form.append("locationExact", String(draft.coordsExact));
+  }
+  if (draft.photoUri) {
+    // The photo file on the phone. Expo's fetch reads it when sending, and
+    // takes the file name and type (e.g. image/jpeg) from the file itself.
+    form.append("photo", new File(draft.photoUri));
+  }
+  return form;
+}
+
 /** Last step: review the listing, then publish it. */
 export default function ReviewScreen() {
   const { draft } = useCreateItemDraft();
-  const { addItem } = useItems();
-  const [published, setPublished] = useState(false);
+  const { authRequest } = useAuth();
+  const { rememberItems } = useItems();
+  const [publishing, setPublishing] = useState(false);
   const finished = useRef(false);
 
   const date = new Date(draft.date);
@@ -57,20 +101,45 @@ export default function ReviewScreen() {
     router.push({ pathname: "/genstand/[id]", params: { id, created: "1" } });
   }, []);
 
-  const publish = () => {
-    if (published || !draft.status || !draft.category) return;
-    const id = addItem({
-      status: draft.status,
-      title: draft.title.trim(),
-      description: draft.description.trim(),
-      location: place,
-      date: cardDate(date),
-      category: draft.category,
-      image: draft.photoUri ? { uri: draft.photoUri } : undefined,
-      coords: draft.coords ?? undefined,
-    });
-    setPublished(true);
-    finish(id);
+  const publish = async () => {
+    if (publishing || !draft.status || draft.categoryId === null || !draft.category) return;
+    setPublishing(true);
+    try {
+      const { id } = await authRequest<{ id: string }>("/items", {
+        method: "POST",
+        body: draftToForm(draft),
+      });
+      // Show the new item right away, without fetching it again.
+      rememberItems([
+        {
+          id,
+          status: draft.status,
+          title: draft.title.trim(),
+          description: draft.description.trim(),
+          location: place,
+          date: cardDate(date),
+          category: draft.category,
+          image: draft.photoUri ? { uri: draft.photoUri } : undefined,
+          coords: draft.coords ?? undefined,
+        },
+      ]);
+      finish(id);
+    } catch (error) {
+      setPublishing(false);
+      // While developing (__DEV__), show the real error to make it easy to fix.
+      // Users of the finished app only see the friendly message.
+      const details = !__DEV__
+        ? ""
+        : error instanceof ApiError
+          ? `\n\n${error.status}: ${error.message}`
+          : error instanceof NetworkError
+            ? `\n\n${error.message} (${error.reason})\nPhoto: ${draft.photoUri ?? "none"}`
+            : `\n\n${String(error)}`;
+      Alert.alert(
+        "Opslaget blev ikke oprettet",
+        `Noget gik galt. Tjek din forbindelse og prøv igen.${details}`,
+      );
+    }
   };
 
   const rows: { label: string; value: string; href: Href }[] = [
@@ -164,8 +233,8 @@ export default function ReviewScreen() {
       <CreateStepFooter
         onBack={() => router.back()}
         onNext={publish}
-        nextLabel="Opret opslag"
-        nextDisabled={published}
+        nextLabel={publishing ? "Opretter…" : "Opret opslag"}
+        nextDisabled={publishing}
       />
     </View>
   );

@@ -18,7 +18,7 @@ import { CreateStepHeader } from "@/components/create-item/create-step-header";
 import { colors, fonts } from "@/constants/theme";
 import { useCreateItemDraft } from "@/context/create-item-draft";
 import { useScrollToFocusedField } from "@/hooks/use-keyboard";
-import { CATEGORIES } from "@/data/categories";
+import { useCategories } from "@/hooks/use-categories";
 import type { ItemStatus } from "@/data/item";
 
 const DESCRIPTION_MAX = 160;
@@ -44,11 +44,12 @@ export default function DescribeItemScreen() {
   const { draft, updateDraft } = useCreateItemDraft();
   const [categoryOpen, setCategoryOpen] = useState(false);
   const { scrollRef, fieldLayout, fieldFocus } = useScrollToFocusedField();
+  const { categories, error: categoriesError } = useCategories();
 
   const canContinue =
     draft.status !== null &&
     draft.title.trim().length > 0 &&
-    draft.category !== null;
+    draft.categoryId !== null;
 
   return (
     <KeyboardAvoidingView
@@ -143,13 +144,18 @@ export default function DescribeItemScreen() {
 
         {categoryOpen && (
           <View role="radiogroup" style={[styles.field, styles.dropdown]}>
-            {CATEGORIES.map((category, i) => {
-              const selected = draft.category === category;
+            {categories.length === 0 && (
+              <Text style={[styles.categoryRow, styles.categoryText]}>
+                {categoriesError ? "Kunne ikke hente kategorier." : "Henter kategorier…"}
+              </Text>
+            )}
+            {categories.map(({ id, name: category }, i) => {
+              const selected = draft.categoryId === id;
               return (
                 <Pressable
-                  key={category}
+                  key={id}
                   onPress={() => {
-                    updateDraft({ category });
+                    updateDraft({ categoryId: id, category });
                     setCategoryOpen(false);
                   }}
                   role="radio"

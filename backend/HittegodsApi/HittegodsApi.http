@@ -22,3 +22,8 @@ Content-Type: application/json
 {
   "refreshToken": "{{login.response.body.$.refreshToken}}"
 }
+
+
+### Alle kategorier (bruger tokenet fra login)
+GET {{HittegodsApi_HostAddress}}/categories
+Authorization: Bearer {{login.response.body.$.accessToken}}

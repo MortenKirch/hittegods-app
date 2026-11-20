@@ -13,6 +13,8 @@ export type CreateItemDraft = {
   photoUri: string | null;
   status: ItemStatus | null;
   title: string;
+  /** The chosen category's id in the database, and its name for showing. */
+  categoryId: number | null;
   category: string | null;
   /** Optional distinguishing features ("kendetegn"). */
   description: string;
@@ -21,6 +23,11 @@ export type CreateItemDraft = {
   postalCode: string;
   city: string;
   coords: { latitude: number; longitude: number } | null;
+  /**
+   * True when `coords` is the phone's own position. False when it was looked
+   * up from the typed address, which is only roughly right.
+   */
+  coordsExact: boolean;
   /** When it was found or lost, as an ISO string. */
   date: string;
 };
@@ -30,6 +37,7 @@ function emptyDraft(): CreateItemDraft {
     photoUri: null,
     status: null,
     title: "",
+    categoryId: null,
     category: null,
     description: "",
     address: "",
@@ -37,6 +45,7 @@ function emptyDraft(): CreateItemDraft {
     postalCode: "",
     city: "",
     coords: null,
+    coordsExact: false,
     date: new Date().toISOString(),
   };
 }

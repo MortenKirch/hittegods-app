@@ -27,7 +27,10 @@ import {
   type CreateItemDraft,
 } from "@/context/create-item-draft";
 import { useScrollToFocusedField } from "@/hooks/use-keyboard";
-import { usePrefillLocation } from "@/hooks/use-prefill-location";
+import {
+  addressToCoords,
+  usePrefillLocation,
+} from "@/hooks/use-prefill-location";
 
 const dateFormat = new Intl.DateTimeFormat("da-DK", {
   day: "numeric",
@@ -61,6 +64,19 @@ export default function PlaceAndDateScreen() {
   };
 
   const canContinue = draft.address.trim() !== "" && draft.city.trim() !== "";
+  const [continuing, setContinuing] = useState(false);
+
+  // Without a position (the address was typed by hand), look up roughly where
+  // the address is, so the item can still be shown on a map.
+  const goToReview = async () => {
+    if (!draft.coords) {
+      setContinuing(true);
+      const coords = await addressToCoords(draft);
+      setContinuing(false);
+      if (coords) updateDraft({ coords, coordsExact: false });
+    }
+    router.push("/opret/oversigt");
+  };
 
   const field = (
     name: TextField,
@@ -73,7 +89,12 @@ export default function PlaceAndDateScreen() {
         style={styles.input}
         value={draft[name]}
         onChangeText={(value) =>
-          updateDraft({ [name]: value } as Partial<CreateItemDraft>)
+          updateDraft({
+            [name]: value,
+            // A changed address no longer matches the old position. (The
+            // region is too large an area to matter.)
+            ...(name !== "region" && { coords: null, coordsExact: false }),
+          } as Partial<CreateItemDraft>)
         }
         onFocus={fieldFocus(name)}
         placeholderTextColor={colors.textMuted}
@@ -160,8 +181,8 @@ export default function PlaceAndDateScreen() {
 
       <CreateStepFooter
         onBack={() => router.back()}
-        onNext={() => router.push("/opret/oversigt")}
-        nextDisabled={!canContinue}
+        onNext={goToReview}
+        nextDisabled={!canContinue || continuing}
       />
 
       {Platform.OS === "ios" && (

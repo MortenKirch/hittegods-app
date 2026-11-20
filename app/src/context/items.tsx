@@ -12,13 +12,8 @@ import type { Item } from "@/data/item";
 type ItemsContextValue = {
   /** An item that has been shown in a list (or created) since the app started. */
   getItem: (id: string) => Item | undefined;
-  /** Remembers items fetched from the backend, so the detail screen can show them. */
+  /** Remembers items fetched from (or created in) the backend, for the detail screen. */
   rememberItems: (items: Item[]) => void;
-  /**
-   * Adds an item created in the app and returns its generated id.
-   * TODO: send it to the backend (POST /items) instead of only keeping it here.
-   */
-  addItem: (item: Omit<Item, "id">) => string;
 };
 
 const ItemsContext = createContext<ItemsContextValue | null>(null);
@@ -35,15 +30,9 @@ export function ItemsProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const addItem = useCallback((item: Omit<Item, "id">) => {
-    const id = String(Date.now());
-    setById((current) => ({ ...current, [id]: { ...item, id } }));
-    return id;
-  }, []);
-
   const value = useMemo(
-    () => ({ getItem: (id: string) => byId[id], rememberItems, addItem }),
-    [byId, rememberItems, addItem],
+    () => ({ getItem: (id: string) => byId[id], rememberItems }),
+    [byId, rememberItems],
   );
 
   return <ItemsContext value={value}>{children}</ItemsContext>;

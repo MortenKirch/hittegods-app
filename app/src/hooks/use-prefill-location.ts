@@ -50,6 +50,25 @@ async function lookupPlace(): Promise<LookupResult> {
 }
 
 /**
+ * Looks up roughly where a typed address is, e.g. for the map on the item.
+ * Returns null when it can't be found (or, on Android, without permission).
+ */
+export async function addressToCoords(
+  fields: AddressFields,
+): Promise<CreateItemDraft["coords"]> {
+  const address = [fields.address, `${fields.postalCode} ${fields.city}`, "Danmark"]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(", ");
+  try {
+    const [match] = await Location.geocodeAsync(address);
+    return match ? { latitude: match.latitude, longitude: match.longitude } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Asks for location permission on mount and fills the draft's empty address
  * fields from the phone's position. `locate` re-fetches and overwrites them.
  */
@@ -60,15 +79,18 @@ export function usePrefillLocation() {
   const apply = useCallback(
     ({ coords, fields }: LookupResult, mode: Mode) =>
       updateDraft((d) => {
-        const pick = (key: keyof AddressFields) =>
-          mode === "fill-empty" && d[key].trim() !== "" ? d[key] : fields[key];
-        return {
-          coords,
-          address: pick("address"),
-          region: pick("region"),
-          postalCode: pick("postalCode"),
-          city: pick("city"),
-        };
+        const keys = ["address", "region", "postalCode", "city"] as const;
+        // In "fill-empty" mode, fields the user already typed are kept.
+        const keep = (key: keyof AddressFields) =>
+          mode === "fill-empty" && d[key].trim() !== "";
+        const next = Object.fromEntries(
+          keys.map((key) => [key, keep(key) ? d[key] : fields[key]]),
+        ) as AddressFields;
+
+        // The phone's position only belongs to the address it was looked up
+        // from. If the user had typed part of another address, don't use it.
+        if (keys.some(keep)) return next;
+        return { ...next, coords, coordsExact: true };
       }),
     [updateDraft],
   );

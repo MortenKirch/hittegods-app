@@ -1,6 +1,12 @@
+using System.Globalization;
 using HittegodsApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+
+// Læs tal og datoer på samme måde, uanset computerens sprog. Ellers læser en
+// dansk computer "56.15" (fra appens formularer) som 5615, fordi punktum på
+// dansk er tusindtalsseparator.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +31,7 @@ void ConfigureSupabaseHttp(HttpClient client)
 builder.Services.AddHttpClient<AuthService>(ConfigureSupabaseHttp);
 builder.Services.AddHttpClient<UserService>(ConfigureSupabaseHttp);
 builder.Services.AddHttpClient<ItemService>(ConfigureSupabaseHttp);
+builder.Services.AddHttpClient<CategoryService>(ConfigureSupabaseHttp);
 
 // Tjekker access tokens fra appen ("Authorization: Bearer <token>").
 // Et token er gyldigt, når det er signeret af Supabase, ikke er udløbet,

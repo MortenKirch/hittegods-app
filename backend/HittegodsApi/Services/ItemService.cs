@@ -10,6 +10,89 @@ public class ItemService(HttpClient http)
     private static readonly JsonSerializerOptions SnakeCase =
         new(JsonSerializerDefaults.Web) { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
+    // Som SnakeCase, men felter der er null sendes slet ikke med. Så bruger
+    // databasen sin egen standardværdi for dem (fx expires_at og status).
+    private static readonly JsonSerializerOptions SnakeCaseWithoutNulls = new(SnakeCase)
+    {
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    // Opretter en genstand i tre trin og returnerer dens nye id:
+    //   1. en række i items-tabellen
+    //   2. billedet i storage (bucket'en item-images), hvis der er et
+    //   3. en række i item_images, der peger på billedet
+    public async Task<Guid> CreateItemAsync(Guid userId, string accessToken, CreateItemRequest item)
+    {
+        // 1. The item itself. "Prefer: return=representation" makes Supabase
+        //    send the new row back, so we can read the id the database made.
+        var newItem = new NewItem
+        {
+            UserId = userId,
+            CategoryId = item.CategoryId,
+            Type = item.Type,
+            Title = item.Title,
+            Description = item.Description,
+            Region = item.Region,
+            City = item.City,
+            PostalCode = item.PostalCode,
+            Address = item.Address,
+            Latitude = item.Latitude,
+            Longitude = item.Longitude,
+            // The app tells whether the position is the phone's own (exact) or
+            // looked up from the typed address. Without a position it can't be exact.
+            LocationExact = item.LocationExact && item.Latitude != null && item.Longitude != null,
+            OccurredAt = item.OccurredAt,
+        };
+
+        using var itemRequest = new HttpRequestMessage(HttpMethod.Post, "rest/v1/items?select=id");
+        itemRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        itemRequest.Headers.Add("Prefer", "return=representation");
+        itemRequest.Content = JsonContent.Create(newItem, options: SnakeCaseWithoutNulls);
+
+        using var itemResponse = await http.SendAsync(itemRequest);
+        await ThrowIfFailed(itemResponse, "Oprettelse af genstanden");
+        var created = await itemResponse.Content.ReadFromJsonAsync<List<CreateItemResponse>>(SnakeCase);
+        var itemId = created![0].Id;
+
+        if (item.Photo is null) return itemId;
+
+        // 2. The picture. Saved as "<user id>/<item id>/<random id>.jpg", so every
+        //    user's pictures are in their own folder.
+        var extension = Path.GetExtension(item.Photo.FileName);
+        var filePath = $"{userId}/{itemId}/{Guid.NewGuid()}{(extension == "" ? ".jpg" : extension)}";
+
+        using var uploadRequest = new HttpRequestMessage(
+            HttpMethod.Post, $"storage/v1/object/item-images/{filePath}");
+        uploadRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        uploadRequest.Content = new StreamContent(item.Photo.OpenReadStream());
+        // The file type, e.g. "image/jpeg". If the app didn't say, assume JPEG.
+        var contentType = string.IsNullOrEmpty(item.Photo.ContentType) ? "image/jpeg" : item.Photo.ContentType;
+        uploadRequest.Content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+
+        using var uploadResponse = await http.SendAsync(uploadRequest);
+        await ThrowIfFailed(uploadResponse, "Upload af billedet");
+
+        // 3. The row that connects the picture to the item.
+        using var imageRequest = new HttpRequestMessage(HttpMethod.Post, "rest/v1/item_images");
+        imageRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        imageRequest.Content = JsonContent.Create(
+            new { item_id = itemId, file_path = filePath, file_name = item.Photo.FileName });
+
+        using var imageResponse = await http.SendAsync(imageRequest);
+        await ThrowIfFailed(imageResponse, "Gemning af billedet på genstanden");
+
+        return itemId;
+    }
+
+    // Stops with an error that includes Supabase's own explanation, so you can
+    // see in the terminal what went wrong (for example a missing RLS policy).
+    private static async Task ThrowIfFailed(HttpResponseMessage response, string what)
+    {
+        if (response.IsSuccessStatusCode) return;
+        var details = await response.Content.ReadAsStringAsync();
+        throw new HttpRequestException($"{what} fejlede ({(int)response.StatusCode}): {details}");
+    }
+
     // Henter én side med genstande, nyeste først (eller ældste først).
     public async Task<ItemPage> GetItemsAsync(ItemQuery query, string accessToken)
     {
