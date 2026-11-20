@@ -1,0 +1,6 @@
+@HittegodsApi_HostAddress = http://localhost:5096
+
+GET {{HittegodsApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
