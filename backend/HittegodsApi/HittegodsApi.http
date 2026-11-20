@@ -27,3 +27,29 @@ Content-Type: application/json
 ### Alle kategorier (bruger tokenet fra login)
 GET {{HittegodsApi_HostAddress}}/categories
 Authorization: Bearer {{login.response.body.$.accessToken}}
+
+
+### Mine organisationer (bruger tokenet fra login)
+GET {{HittegodsApi_HostAddress}}/me/organizations
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Opret et organisationslink (indsæt organisationens id). Kun owner/admin.
+# Tilføj "email": "navn@eksempel.dk" for en personlig invitation i stedet.
+# @name invite
+POST {{HittegodsApi_HostAddress}}/organizations/INDSÆT-ORGANISATIONENS-ID/invitations
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "role": "member",
+  "expiresInDays": 7
+}
+
+### Accepter invitationen (bruger tokenet fra "invite")
+POST {{HittegodsApi_HostAddress}}/invitations/accept
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "token": "{{invite.response.body.$.token}}"
+}

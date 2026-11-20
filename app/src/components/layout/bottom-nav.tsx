@@ -10,6 +10,7 @@ import {
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts } from "@/constants/theme";
+import { useBrand } from "@/hooks/use-brand";
 
 /** Route name of the raised camera button in the middle of the bar. */
 const CENTER_ROUTE = "kamera";
@@ -30,10 +31,20 @@ export function BottomNav({
   navigateToTab,
   insets,
 }: BottomTabBarProps) {
+  // The chosen organization's colors, or the app's own brown and gold.
+  const brand = useBrand();
+
   return (
     <View
       role="tablist"
-      style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }]}
+      style={[
+        styles.bar,
+        {
+          paddingBottom: Math.max(insets.bottom, 12),
+          borderTopColor: brand.navBorder,
+          backgroundImage: `linear-gradient(90deg, ${brand.navFrom} 0%, ${brand.navTo} 100%)`,
+        },
+      ]}
     >
       {state.routes.map((route, index) => {
         const tab = TABS[route.name];
@@ -59,18 +70,27 @@ export function BottomNav({
                 accessibilityLabel={tab.label}
                 style={({ pressed }) => [
                   styles.cameraOuter,
+                  { borderColor: brand.accentMuted, backgroundColor: brand.navFrom },
                   pressed && styles.pressed,
                 ]}
               >
-                <View style={styles.cameraInner}>
-                  <tab.Icon size={30} color={colors.gold} strokeWidth={2} />
+                <View
+                  style={[
+                    styles.cameraInner,
+                    {
+                      borderColor: brand.accent,
+                      backgroundImage: `linear-gradient(135deg, ${brand.cameraFrom} 0%, ${brand.cameraTo} 100%)`,
+                    },
+                  ]}
+                >
+                  <tab.Icon size={30} color={brand.accent} strokeWidth={2} />
                 </View>
               </Pressable>
             </View>
           );
         }
 
-        const color = focused ? colors.gold : colors.navInactive;
+        const color = focused ? brand.accent : colors.navInactive;
         return (
           <Pressable
             key={route.key}
@@ -94,8 +114,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     paddingTop: 14,
     borderTopWidth: 1.5,
-    borderTopColor: colors.navBorder,
-    backgroundImage: `linear-gradient(90deg, ${colors.navLight} 0%, ${colors.navDark} 100%)`,
   },
   item: {
     flex: 1,
@@ -115,8 +133,6 @@ const styles = StyleSheet.create({
     borderRadius: CAMERA_SIZE / 2,
     padding: 5,
     borderWidth: 2.5,
-    borderColor: colors.goldMuted,
-    backgroundColor: colors.navLight,
     boxShadow: "0 6px 16px rgba(0, 0, 0, 0.45)",
   },
   cameraInner: {
@@ -125,8 +141,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 3,
-    borderColor: colors.gold,
-    backgroundImage: "linear-gradient(135deg, #6E4C37 0%, #3B281E 100%)",
   },
   pressed: {
     opacity: 0.7,

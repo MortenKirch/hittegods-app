@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ArrowLeft, Camera, ChevronRight, User } from "lucide-react-native";
+import { ArrowLeft, Building2, ChevronRight, User } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -13,10 +13,15 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ItemCard } from "@/components/items/item-card";
+import { ManageItemSheet } from "@/components/items/manage-item-sheet";
 import { EditProfileSheet } from "@/components/profile/edit-profile-sheet";
 import { initials } from "@/lib/utils";
 import { colors, fonts } from "@/constants/theme";
 import { useAuth } from "@/context/auth";
+import { NETWORK, useOrganization } from "@/context/organization";
+import type { Item } from "@/data/item";
+import { useItemList } from "@/hooks/use-item-list";
 import { useProfile } from "@/hooks/use-profile";
 
 /** Placeholder until the feature is connected to the backend. */
@@ -32,7 +37,14 @@ function goBack() {
 export default function AccountScreen() {
   const insets = useSafeAreaInsets();
   const { user, signOut } = useAuth();
+  // The organizations the user is a member of (the first one is the whole network).
+  const memberships = useOrganization().organizations.filter(
+    (o) => o.id !== NETWORK.id,
+  );
   const { profile, loading, error, reload, updateProfile } = useProfile();
+  // "Mine opslag": the user's own active items, 5 at a time.
+  const myItems = useItemList({ mine: true }, 5);
+  const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [editing, setEditing] = useState(false);
 
   const email = user?.email ?? "";
@@ -85,6 +97,14 @@ export default function AccountScreen() {
             style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
           >
             <Text style={styles.retryText}>Prøv igen</Text>
+          </Pressable>
+          {/* Always possible to log out, even when the profile can't be loaded. */}
+          <Pressable
+            onPress={confirmSignOut}
+            accessibilityRole="button"
+            hitSlop={10}
+          >
+            <Text style={styles.deleteText}>Log ud</Text>
           </Pressable>
         </View>
       ) : (
@@ -157,6 +177,75 @@ export default function AccountScreen() {
             </Pressable>
           </View>
 
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Organisationer</Text>
+            <Pressable
+              onPress={() => router.push("/organisationer")}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.securityRow,
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.securityIcon}>
+                <Building2
+                  size={18}
+                  color={colors.brownLight}
+                  strokeWidth={2}
+                />
+              </View>
+              <View style={styles.securityText}>
+                <Text style={styles.securityTitle}>Mine organisationer</Text>
+                <Text style={styles.securitySubtitle}>
+                  {memberships.length === 0
+                    ? "Du er ikke medlem af nogen endnu"
+                    : `Du er medlem af ${memberships.length} ${memberships.length === 1 ? "organisation" : "organisationer"}`}
+                </Text>
+              </View>
+              <ChevronRight size={18} color={colors.ink} strokeWidth={2} />
+            </Pressable>
+          </View>
+
+          <Text style={styles.cardTitle}>Mine opslag</Text>
+          {myItems.loading ? (
+            <ActivityIndicator
+              style={styles.myItemsStatus}
+              color={colors.brownLight}
+            />
+          ) : myItems.items.length === 0 ? (
+            <Text style={styles.myItemsEmpty}>Du har ingen aktive opslag.</Text>
+          ) : (
+            <View style={styles.myItems}>
+              {myItems.items.map((item) => (
+                <ItemCard
+                  key={item.id}
+                  item={item}
+                  onPress={() => router.push(`/genstand/${item.id}`)}
+                  onEdit={() => setEditingItem(item)}
+                />
+              ))}
+              {myItems.items.length < myItems.total && (
+                <Pressable
+                  onPress={myItems.loadMore}
+                  disabled={myItems.loadingMore}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.showMore,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  {myItems.loadingMore ? (
+                    <ActivityIndicator color={colors.brownLight} />
+                  ) : (
+                    <Text style={styles.showMoreText}>
+                      Vis flere ({myItems.total - myItems.items.length})
+                    </Text>
+                  )}
+                </Pressable>
+              )}
+            </View>
+          )}
+
           <Pressable
             onPress={confirmSignOut}
             accessibilityRole="button"
@@ -187,6 +276,14 @@ export default function AccountScreen() {
         email={email}
         onSave={updateProfile}
         onSaved={handleSaved}
+      />
+
+      <ManageItemSheet
+        item={editingItem}
+        basePath="/me/items"
+        onClose={() => setEditingItem(null)}
+        // Resolved and deleted items disappear, so fetch the list again.
+        onChanged={myItems.reload}
       />
     </View>
   );
@@ -429,5 +526,32 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.75,
+  },
+  myItems: {
+    gap: 10,
+    marginTop: 14,
+  },
+  myItemsStatus: {
+    marginTop: 16,
+  },
+  myItemsEmpty: {
+    marginTop: 10,
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.textMuted,
+  },
+  showMore: {
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+  },
+  showMoreText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    color: colors.ink,
   },
 });

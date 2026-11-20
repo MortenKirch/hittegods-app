@@ -23,6 +23,7 @@ import {
   type CreateItemDraft,
 } from "@/context/create-item-draft";
 import { useItems } from "@/context/items";
+import { NETWORK, useOrganization } from "@/context/organization";
 import { ApiError, NetworkError } from "@/lib/api";
 
 const numericDate = new Intl.DateTimeFormat("da-DK", {
@@ -51,8 +52,10 @@ function cardDate(date: Date) {
  * can carry the photo file. Every value in a form is text, so numbers and
  * dates are turned into strings.
  */
-function draftToForm(draft: CreateItemDraft) {
+function draftToForm(draft: CreateItemDraft, organizationId: string | null) {
   const form = new FormData();
+  // Created in an organization: only its members can see it.
+  if (organizationId) form.append("organizationId", organizationId);
   form.append("type", draft.status === "fundet" ? "found" : "lost");
   form.append("title", draft.title.trim());
   form.append("description", draft.description.trim());
@@ -80,6 +83,9 @@ function draftToForm(draft: CreateItemDraft) {
 export default function ReviewScreen() {
   const { draft } = useCreateItemDraft();
   const { authRequest } = useAuth();
+  // The organization chosen in the header; the item is created in it.
+  const { current: organization } = useOrganization();
+  const organizationId = organization.id === NETWORK.id ? null : organization.id;
   const { rememberItems } = useItems();
   const [publishing, setPublishing] = useState(false);
   const finished = useRef(false);
@@ -107,7 +113,7 @@ export default function ReviewScreen() {
     try {
       const { id } = await authRequest<{ id: string }>("/items", {
         method: "POST",
-        body: draftToForm(draft),
+        body: draftToForm(draft, organizationId),
       });
       // Show the new item right away, without fetching it again.
       rememberItems([
@@ -166,7 +172,9 @@ export default function ReviewScreen() {
         <Text style={styles.eyebrow}>NÆSTEN FÆRDIG</Text>
         <Text style={styles.title}>Ser alt rigtigt ud?</Text>
         <Text style={styles.description}>
-          Tjek dit opslag, før det bliver synligt.
+          {organizationId
+            ? `Tjek dit opslag. Det oprettes i ${organization.name} og kan kun ses af organisationens medlemmer.`
+            : "Tjek dit opslag, før det bliver synligt."}
         </Text>
 
         <View style={styles.preview}>

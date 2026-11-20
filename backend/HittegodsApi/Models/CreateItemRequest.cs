@@ -18,6 +18,8 @@ public class CreateItemRequest
                                                      // false = looked up from the address
     public DateTimeOffset OccurredAt { get; set; }   // when it was lost or found
     public IFormFile? Photo { get; set; }            // the picture, if one was taken
+    public Guid? OrganizationId { get; set; }        // set = created in this organization,
+                                                     // and only visible to its members
 }
 
 // The answer: the new item's id, so the app can open it.

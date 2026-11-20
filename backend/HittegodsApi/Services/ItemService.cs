@@ -5,7 +5,9 @@ using HittegodsApi.Models;
 
 namespace HittegodsApi.Services;
 
-public class ItemService(HttpClient http)
+// http = the normal client (publishable key + the user's token).
+// httpClients = used to get the "SupabaseAdmin" client (secret key) when needed.
+public class ItemService(HttpClient http, IHttpClientFactory httpClients)
 {
     // Supabase svarer med snake_case (category_name), C# bruger CategoryName
     private static readonly JsonSerializerOptions SnakeCase =
@@ -44,6 +46,11 @@ public class ItemService(HttpClient http)
             // looked up from the typed address. Without a position it can't be exact.
             LocationExact = item.LocationExact && item.Latitude != null && item.Longitude != null,
             OccurredAt = item.OccurredAt,
+            // Created in an organization: it belongs to it, and only its members
+            // can see it (not public in the whole network). The controller has
+            // already checked that the user is a member.
+            CreatedInOrganizationId = item.OrganizationId,
+            IsPublic = item.OrganizationId is null,
         };
 
         using var itemRequest = new HttpRequestMessage(HttpMethod.Post, "rest/v1/items?select=id");
@@ -96,17 +103,26 @@ public class ItemService(HttpClient http)
     }
 
     // Henter én side med genstande, nyeste først (eller ældste først).
-    public async Task<ItemPage> GetItemsAsync(ItemQuery query, string accessToken)
+    // ownerId = only this user's own items (for "Mine opslag"). It always comes
+    // from the verified token in the controller, never from the app.
+    public async Task<ItemPage> GetItemsAsync(ItemQuery query, string accessToken, Guid? ownerId = null)
     {
         // The columns to get. "...categories(category_name:name)" fetches the
         // category's name from the categories table and puts it directly on the
         // item as category_name. "images:item_images(file_path)" fetches the
         // item's pictures as a list called images.
-        var select = "id,type,title,description,address,city,latitude,longitude,occurred_at,created_at,"
+        var select = "id,type,title,description,address,city,latitude,longitude,occurred_at,created_at,created_in_organization_id,"
                    + "...categories(category_name:name),images:item_images(file_path)";
 
-        // Only items everyone may see, and that are still active (not handed back).
-        var filters = "is_public=eq.true&status=eq.active";
+        var isOrganization = query.Organization is not null;
+
+        // Only active items (not handed back). In the whole network also only
+        // public ones. Not for an organization (the database function below
+        // decides what it shows), and not for the user's own items (their own
+        // items in organizations aren't public, but they are still theirs).
+        var filters = isOrganization ? "status=eq.active"
+            : ownerId is { } owner ? $"status=eq.active&user_id=eq.{owner}"
+            : "is_public=eq.true&status=eq.active";
 
         if (query.Type is "lost" or "found")
             filters += $"&type=eq.{query.Type}";
@@ -136,16 +152,38 @@ public class ItemService(HttpClient http)
 
         var order = query.Sort == "oldest" ? "created_at.asc" : "created_at.desc";
 
+        // Normally the items table. For one organization: the database function
+        // items_for_organization, which returns the items created in it plus the
+        // public items inside its area. Everything else (filters, order, pages)
+        // works the same on it.
+        var source = query.Organization is { } organizationId
+            ? $"rpc/items_for_organization?org_id={organizationId}&"
+            : "items?";
+
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
-            $"rest/v1/items?select={select}&{filters}&images.limit=1"
+            $"rest/v1/{source}select={select}&{filters}&images.limit=1"
             + $"&order={order}&limit={query.Limit}&offset={query.Offset}");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         // Also count every matching item, not just the ones on this page.
         request.Headers.Add("Prefer", "count=exact");
 
-        using var response = await http.SendAsync(request);
-        response.EnsureSuccessStatusCode();
+        // An organization's own items aren't public, so the user's token can't
+        // read them. They are fetched with the secret key instead; the
+        // controller has already checked that the user is a member. The same
+        // for the user's own items, which are filtered on their id above.
+        HttpClient client;
+        if (isOrganization || ownerId is not null)
+        {
+            client = httpClients.CreateClient("SupabaseAdmin");
+        }
+        else
+        {
+            client = http;
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        }
+
+        using var response = await client.SendAsync(request);
+        await ThrowIfFailed(response, "Hentning af genstande");
 
         var rows = await response.Content.ReadFromJsonAsync<List<ItemRow>>(SnakeCase) ?? [];
 
@@ -160,6 +198,71 @@ public class ItemService(HttpClient http)
             Items = rows.Select(ToSummary).ToList(),
             Total = total,
         };
+    }
+
+    // --- Changing an item (owner of the item, or owner/admin of its organization) ---
+    // These use the secret key, because an admin changes items that aren't their
+    // own. The controller has already checked that the user is allowed to.
+
+    // Was the item created by this user?
+    public async Task<bool> IsOwnItemAsync(Guid itemId, Guid userId)
+    {
+        var client = httpClients.CreateClient("SupabaseAdmin");
+        using var response = await client.GetAsync($"rest/v1/items?id=eq.{itemId}&user_id=eq.{userId}&select=id");
+        await ThrowIfFailed(response, "Tjek af opslagets ejer");
+        var rows = await response.Content.ReadFromJsonAsync<List<JsonElement>>() ?? [];
+        return rows.Count > 0;
+    }
+
+    // Marks the item as resolved (e.g. handed back). It then disappears from
+    // the lists, which only show active items.
+    public async Task ResolveItemAsync(Guid itemId)
+    {
+        var client = httpClients.CreateClient("SupabaseAdmin");
+        using var response = await client.PatchAsJsonAsync(
+            $"rest/v1/items?id=eq.{itemId}",
+            new { status = "resolved", status_changed_at = DateTimeOffset.UtcNow });
+        await ThrowIfFailed(response, "Markering som løst");
+    }
+
+    // Deletes the item, its pictures in storage and their rows in item_images.
+    public async Task DeleteItemAsync(Guid itemId)
+    {
+        var client = httpClients.CreateClient("SupabaseAdmin");
+
+        // 1. The pictures' paths in storage, e.g. "<user id>/<item id>/<id>.jpg".
+        using var imagesResponse = await client.GetAsync($"rest/v1/item_images?item_id=eq.{itemId}&select=file_path");
+        await ThrowIfFailed(imagesResponse, "Hentning af billeder");
+        var images = await imagesResponse.Content.ReadFromJsonAsync<List<JsonElement>>() ?? [];
+        var paths = images.Select(i => i.GetProperty("file_path").GetString()).OfType<string>().ToList();
+
+        // 2. The picture files. Supabase deletes several files at once from a
+        //    list of paths ("prefixes").
+        if (paths.Count > 0)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Delete, "storage/v1/object/item-images");
+            request.Content = JsonContent.Create(new { prefixes = paths });
+            using var response = await client.SendAsync(request);
+            await ThrowIfFailed(response, "Sletning af billeder");
+        }
+
+        // 3. The rows: first the pictures (they point at the item), then the item.
+        using var imageRows = await client.DeleteAsync($"rest/v1/item_images?item_id=eq.{itemId}");
+        await ThrowIfFailed(imageRows, "Sletning af billedrækker");
+        using var itemRow = await client.DeleteAsync($"rest/v1/items?id=eq.{itemId}");
+        await ThrowIfFailed(itemRow, "Sletning af opslaget");
+    }
+
+    // Is the user a member of the organization (any role)? Asked with the secret
+    // key, because the user may not be allowed to read organization_members.
+    public async Task<bool> IsMemberAsync(Guid organizationId, Guid userId)
+    {
+        var client = httpClients.CreateClient("SupabaseAdmin");
+        using var response = await client.GetAsync(
+            $"rest/v1/organization_members?organization_id=eq.{organizationId}&user_id=eq.{userId}&select=role");
+        await ThrowIfFailed(response, "Tjek af medlemskab");
+        var rows = await response.Content.ReadFromJsonAsync<List<JsonElement>>() ?? [];
+        return rows.Count > 0;
     }
 
     // A list for Supabase's in.(...) filter: ("Aarhus","København N"). Each value
@@ -183,7 +286,7 @@ public class ItemService(HttpClient http)
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
         using var response = await http.SendAsync(request);
-        response.EnsureSuccessStatusCode();
+        await ThrowIfFailed(response, "Hentning af filtre");
         var rows = await response.Content.ReadFromJsonAsync<List<PlaceRow>>(SnakeCase) ?? [];
 
         // "Region Midtjylland" counts as "Midtjylland".
@@ -229,6 +332,7 @@ public class ItemService(HttpClient http)
         OccurredAt = row.OccurredAt,
         CreatedAt = row.CreatedAt,
         CategoryName = row.CategoryName,
+        CreatedInOrganizationId = row.CreatedInOrganizationId,
         ImageUrl = row.Images.FirstOrDefault() is { } image
             ? $"{http.BaseAddress}storage/v1/object/public/item-images/{image.FilePath}"
             : null,
@@ -249,6 +353,7 @@ public class ItemService(HttpClient http)
         public DateTimeOffset OccurredAt { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
         public string? CategoryName { get; set; }
+        public Guid? CreatedInOrganizationId { get; set; }
         public List<ImagePath> Images { get; set; } = [];
     }
 

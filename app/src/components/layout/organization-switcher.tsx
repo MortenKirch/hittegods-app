@@ -1,9 +1,15 @@
-import { Check } from "lucide-react-native";
+import { router } from "expo-router";
+import { Check, Paintbrush } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { OrganizationAvatar } from "@/components/layout/organization-avatar";
 import { PopupSheet } from "@/components/ui/popup-sheet";
 import { colors, fonts } from "@/constants/theme";
-import { useOrganization, type Organization } from "@/context/organization";
+import {
+  canCustomize,
+  useOrganization,
+  type Organization,
+} from "@/context/organization";
 
 type Props = {
   visible: boolean;
@@ -44,9 +50,7 @@ export function OrganizationSwitcher({ visible, onClose }: Props) {
                 pressed && styles.pressed,
               ]}
             >
-              <View style={[styles.avatar, { backgroundColor: org.color }]}>
-                <Text style={styles.avatarText}>{org.initials}</Text>
-              </View>
+              <OrganizationAvatar organization={org} size={42} />
               <Text style={styles.name} numberOfLines={1}>
                 {org.name}
               </Text>
@@ -57,6 +61,23 @@ export function OrganizationSwitcher({ visible, onClose }: Props) {
           );
         })}
       </View>
+
+      {canCustomize(current) && (
+        <Pressable
+          onPress={() => {
+            onClose();
+            router.push({
+              pathname: "/organisation/[id]",
+              params: { id: current.id, tab: "udseende" },
+            });
+          }}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.customize, pressed && styles.pressed]}
+        >
+          <Paintbrush size={18} color={colors.brown} strokeWidth={2} />
+          <Text style={styles.customizeText}>Tilpas {current.name}</Text>
+        </Pressable>
+      )}
     </PopupSheet>
   );
 }
@@ -102,17 +123,22 @@ const styles = StyleSheet.create({
     borderColor: colors.brown,
     backgroundColor: colors.page,
   },
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+  customize: {
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 8,
+    height: 48,
+    marginTop: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
   },
-  avatarText: {
-    fontFamily: fonts.sansBold,
-    fontSize: 13,
-    color: colors.white,
+  customizeText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 14,
+    color: colors.brown,
   },
   name: {
     flex: 1,

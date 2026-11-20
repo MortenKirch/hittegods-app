@@ -15,6 +15,7 @@ public class ItemSummary
     public DateTimeOffset CreatedAt { get; set; }   // when it was posted
     public string? CategoryName { get; set; }
     public string? ImageUrl { get; set; }           // the first picture, or null
+    public Guid? CreatedInOrganizationId { get; set; } // the organization it was created in, or null
 }
 
 // One page of items, plus how many items match in total (for "37 genstande").
@@ -41,6 +42,9 @@ public class ItemQuery
     // name in the URL: ?region=Midtjylland&region=Hovedstaden&city=Aarhus
     public List<string> Region { get; set; } = [];
     public List<string> City { get; set; } = [];
+
+    // Only items inside this organization's area (its geographic_area).
+    public Guid? Organization { get; set; }
 }
 
 // What GET /items/filters answers: the choices on the "Filtre" screen.

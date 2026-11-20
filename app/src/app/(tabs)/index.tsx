@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { Link, router } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
+import { Building2, ChevronRight } from "lucide-react-native";
 import {
   ActivityIndicator,
   Pressable,
@@ -13,6 +13,8 @@ import {
 import { ItemCard } from "@/components/items/item-card";
 import { SearchField } from "@/components/ui/search-field";
 import { colors, fonts } from "@/constants/theme";
+import { NETWORK, useOrganization } from "@/context/organization";
+import { useBrand } from "@/hooks/use-brand";
 import { useItemList } from "@/hooks/use-item-list";
 
 /** How far the content panel overlaps the hero image. */
@@ -22,36 +24,77 @@ const PANEL_OVERLAP = 28;
 const LATEST_COUNT = 6;
 
 export default function HomeScreen() {
-  const { items, loading, error, reload } = useItemList({}, LATEST_COUNT);
+  const { current: organization } = useOrganization();
+  const brand = useBrand();
+  const isNetwork = organization.id === NETWORK.id;
+
+  // The whole network, or only the items inside the organization's area.
+  const { items, loading, error, reload } = useItemList(
+    isNetwork ? {} : { organization: organization.id },
+    LATEST_COUNT,
+  );
 
   return (
     <ScrollView
-      style={styles.scroll}
+      style={[styles.scroll, { backgroundColor: brand.headerTo }]}
       contentContainerStyle={styles.scrollContent}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.hero}>
+      <View style={[styles.hero, !isNetwork && styles.heroTall]}>
         <Image
-          source={require("@/assets/images/frontpage-image.png")}
+          source={
+            organization.coverImageUrl
+              ? { uri: organization.coverImageUrl }
+              : require("@/assets/images/frontpage-image.png")
+          }
           style={StyleSheet.absoluteFill}
           contentFit="cover"
         />
         <View style={styles.heroShade} />
-        <View style={styles.heroText}>
-          <View style={styles.eyebrow}>
-            <Text style={styles.eyebrowText}>LOST & FOUND DANMARK</Text>
+        {isNetwork ? (
+          <View style={styles.heroText}>
+            <View style={styles.eyebrow}>
+              <Text style={styles.eyebrowText}>LOST & FOUND DANMARK</Text>
+            </View>
+            <Text
+              style={styles.heroTitle}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              Hittegodscentralen
+            </Text>
+            <Text style={styles.heroSubtitle}>
+              Den hurtigste vej mellem taber og finder.
+            </Text>
           </View>
-          <Text style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit>
-            Hittegodscentralen
-          </Text>
-          <Text style={styles.heroSubtitle}>
-            Den hurtigste vej mellem taber og finder.
-          </Text>
-        </View>
+        ) : (
+          <View style={styles.heroText}>
+            <View style={styles.eyebrow}>
+              <Building2 size={16} color={brand.accent} strokeWidth={2} />
+              <Text style={[styles.eyebrowText, { color: brand.accent }]}>
+                ORGANISATION
+              </Text>
+            </View>
+            <Text
+              style={[styles.heroTitle, styles.heroQuestion]}
+              numberOfLines={3}
+            >
+              Har du mistet noget på {organization.name}?
+            </Text>
+            <Text style={styles.heroSubtitle}>
+              Søg blandt glemte sager, eller opret en tabt eller fundet
+              genstand.
+            </Text>
+          </View>
+        )}
       </View>
 
       <View style={styles.panel}>
-        <SearchField />
+        <SearchField
+          placeholder={
+            isNetwork ? undefined : `Søg i ${organization.name}s genstande`
+          }
+        />
 
         <View style={styles.actions}>
           <Pressable
@@ -86,8 +129,28 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
+        {!isNetwork && organization.pickupInfo && (
+          <View style={[styles.pickup, { backgroundColor: brand.tint }]}>
+            <View style={styles.pickupIcon}>
+              <Building2 size={22} color={brand.primary} strokeWidth={1.75} />
+            </View>
+            <View style={styles.pickupText}>
+              <Text style={styles.pickupTitle}>Afhentning af hittegods</Text>
+              <Text style={styles.pickupBody}>{organization.pickupInfo}</Text>
+            </View>
+          </View>
+        )}
+
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Seneste genstande</Text>
+          <Text
+            style={styles.sectionTitle}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+          >
+            {isNetwork
+              ? "Seneste genstande"
+              : `Seneste genstande\npå ${organization.name}`}
+          </Text>
           <Link href="/genstande" asChild>
             <Pressable hitSlop={8} style={styles.seeAll}>
               <Text style={styles.seeAllText}>Se alle</Text>
@@ -107,7 +170,9 @@ export default function HomeScreen() {
           </View>
         ) : items.length === 0 ? (
           <Text style={[styles.status, styles.statusText]}>
-            Der er ingen genstande endnu.
+            {isNetwork
+              ? "Der er ingen genstande endnu."
+              : `Der er ingen genstande inden for ${organization.name}s område endnu.`}
           </Text>
         ) : (
           <View style={styles.list}>
@@ -138,6 +203,45 @@ const styles = StyleSheet.create({
     height: 200 + PANEL_OVERLAP,
     justifyContent: "flex-end",
     overflow: "hidden",
+  },
+  // An organization's question takes two lines, so its picture is taller.
+  heroTall: {
+    height: 240 + PANEL_OVERLAP,
+  },
+  heroQuestion: {
+    fontSize: 32,
+    lineHeight: 36,
+  },
+  pickup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginTop: 14,
+    padding: 14,
+    borderRadius: 14,
+  },
+  pickupIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.white,
+  },
+  pickupText: {
+    flex: 1,
+  },
+  pickupTitle: {
+    fontFamily: fonts.sansBold,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  pickupBody: {
+    marginTop: 3,
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.textMuted,
   },
   heroShade: {
     ...StyleSheet.absoluteFill,

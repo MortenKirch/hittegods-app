@@ -24,4 +24,5 @@ public class NewItem
     public DateTimeOffset OccurredAt { get; set; }
     public DateTimeOffset? ExpiresAt { get; set; }
     public bool IsPublic { get; set; } = true;
+    public Guid? CreatedInOrganizationId { get; set; }  // null = not in an organization
 }

@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { ChevronRight, ImageIcon, Map } from "lucide-react-native";
+import { ChevronRight, ImageIcon, Map, Pencil } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { StatusBadge } from "@/components/items/status-badge";
@@ -11,9 +11,11 @@ type Props = {
   /** `compact` (front page) shows the category; `detailed` is taller with a "Se genstand" link. */
   variant?: "compact" | "detailed";
   onPress?: () => void;
+  /** Shows a "Rediger" button in the bottom right corner, e.g. for the item's owner. */
+  onEdit?: () => void;
 };
 
-export function ItemCard({ item, variant = "compact", onPress }: Props) {
+export function ItemCard({ item, variant = "compact", onPress, onEdit }: Props) {
   const detailed = variant === "detailed";
 
   return (
@@ -59,16 +61,32 @@ export function ItemCard({ item, variant = "compact", onPress }: Props) {
           {item.description}
         </Text>
 
-        {detailed ? (
-          <View style={styles.link}>
-            <Text style={styles.linkText}>Se genstand</Text>
-            <ChevronRight size={16} color={colors.ink} strokeWidth={2} />
-          </View>
-        ) : (
-          <View style={styles.chip}>
-            <Text style={styles.chipText}>{item.category}</Text>
-          </View>
-        )}
+        <View style={styles.footer}>
+          {detailed ? (
+            <View style={styles.link}>
+              <Text style={styles.linkText}>Se genstand</Text>
+              <ChevronRight size={16} color={colors.ink} strokeWidth={2} />
+            </View>
+          ) : (
+            <View style={styles.chip}>
+              <Text style={styles.chipText}>{item.category}</Text>
+            </View>
+          )}
+
+          {onEdit && (
+            // A button inside the card: pressing it doesn't also open the item.
+            <Pressable
+              onPress={onEdit}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`Rediger ${item.title}`}
+              style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
+            >
+              <Pencil size={12} color={colors.ink} strokeWidth={2} />
+              <Text style={styles.editText}>Rediger</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
     </Pressable>
   );
@@ -162,11 +180,18 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 17,
   },
+  // The bottom row: category (or "Se genstand") on the left, "Rediger" on the right.
+  footer: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: 8,
+    marginTop: "auto",
+  },
   link: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    marginTop: "auto",
     paddingTop: 12,
   },
   linkText: {
@@ -186,5 +211,19 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 10,
     color: colors.textMuted,
+  },
+  edit: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 8,
+    backgroundColor: colors.chip,
+  },
+  editText: {
+    fontFamily: fonts.sansBold,
+    fontSize: 11,
+    color: colors.ink,
   },
 });

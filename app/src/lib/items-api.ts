@@ -14,6 +14,8 @@ export type ApiItem = {
   createdAt: string;
   categoryName: string | null;
   imageUrl: string | null;
+  /** The organization it was created in (only visible to its members), or null. */
+  createdInOrganizationId: string | null;
 };
 
 /** What GET /items answers with: one page, and how many match in total. */
@@ -31,6 +33,10 @@ export type ItemListQuery = {
   to?: string;
   regions?: string[];
   cities?: string[];
+  /** Only items inside this organization's area. */
+  organization?: string;
+  /** Only the logged-in user's own items ("Mine opslag"). */
+  mine?: boolean;
 };
 
 /** Builds "/items?type=lost&search=pung&region=Midtjylland&limit=10&offset=20". */
@@ -47,7 +53,8 @@ export function itemsPath(query: ItemListQuery, limit: number, offset: number) {
   // A list is sent by repeating the name: region=Midtjylland&region=Hovedstaden
   for (const region of query.regions ?? []) params.append("region", region);
   for (const city of query.cities ?? []) params.append("city", city);
-  return `/items?${params}`;
+  if (query.organization) params.set("organization", query.organization);
+  return `${query.mine ? "/me/items" : "/items"}?${params}`;
 }
 
 /** One region or city on the "Filtre" screen, with how many items are in it. */
@@ -68,6 +75,7 @@ export function toItem(api: ApiItem): Item {
     date: formatDate(api.occurredAt),
     category: api.categoryName ?? "Andet",
     image: api.imageUrl ? { uri: api.imageUrl } : undefined,
+    organizationId: api.createdInOrganizationId ?? undefined,
     coords:
       api.latitude != null && api.longitude != null
         ? { latitude: api.latitude, longitude: api.longitude }

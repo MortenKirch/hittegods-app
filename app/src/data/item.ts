@@ -16,4 +16,6 @@ export type Item = {
   image?: ImageProps["source"];
   /** Where it was found or lost, when known. */
   coords?: { latitude: number; longitude: number };
+  /** The organization it was created in, if any. Its owners and admins can edit it. */
+  organizationId?: string;
 };

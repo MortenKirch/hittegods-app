@@ -19,6 +19,7 @@ import {
   useItemFilters,
   type ItemFilters,
 } from "@/context/item-filters";
+import { NETWORK, useOrganization } from "@/context/organization";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useItemList } from "@/hooks/use-item-list";
 
@@ -36,6 +37,7 @@ export default function GenstandeScreen() {
   const [newestFirst, setNewestFirst] = useState(true);
   // Shared with the "Filtre" screen, so the status chips here and there agree.
   const { filters, setFilters } = useItemFilters();
+  const { current: organization } = useOrganization();
   const status = filters.status;
   const setStatus = (value: ItemFilters["status"]) => setFilters({ ...filters, status: value });
   const filterCount = countFilters(filters);
@@ -49,6 +51,8 @@ export default function GenstandeScreen() {
         ...filtersToQuery(filters),
         search,
         sort: newestFirst ? "newest" : "oldest",
+        // With an organization chosen, only the items inside its area.
+        organization: organization.id === NETWORK.id ? undefined : organization.id,
       },
       PAGE_SIZE,
     );

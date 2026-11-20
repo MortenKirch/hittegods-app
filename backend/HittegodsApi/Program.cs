@@ -33,6 +33,24 @@ builder.Services.AddHttpClient<UserService>(ConfigureSupabaseHttp);
 builder.Services.AddHttpClient<ItemService>(ConfigureSupabaseHttp);
 builder.Services.AddHttpClient<CategoryService>(ConfigureSupabaseHttp);
 
+// Nogle kald bruger i stedet Supabases secret key, der springer RLS over (se
+// kommentaren i OrganizationService.cs). Koden, der bruger den, skal derfor selv
+// tjekke, hvem der må hvad. Nøglen ligger i user-secrets, aldrig i
+// appsettings.json, så den ikke kommer med i Git:
+//   dotnet user-secrets set "Supabase:SecretKey" "sb_secret_..."
+// Mangler den, virker resten af backenden stadig; kun de kald, der bruger den, fejler.
+void ConfigureSupabaseAdminHttp(HttpClient client)
+{
+    var secretKey = builder.Configuration["Supabase:SecretKey"]
+        ?? throw new InvalidOperationException(
+            "Supabase:SecretKey mangler. Kør: dotnet user-secrets set \"Supabase:SecretKey\" \"sb_secret_...\"");
+    client.BaseAddress = new Uri($"{supabaseUrl}/");
+    client.DefaultRequestHeaders.Add("apikey", secretKey);
+}
+builder.Services.AddHttpClient<OrganizationService>(ConfigureSupabaseAdminHttp);
+// The same, by name: ItemService asks for it only when listing an organization's items.
+builder.Services.AddHttpClient("SupabaseAdmin", ConfigureSupabaseAdminHttp);
+
 // Tjekker access tokens fra appen ("Authorization: Bearer <token>").
 // Et token er gyldigt, når det er signeret af Supabase, ikke er udløbet,
 // og er udstedt til en logget ind bruger ("authenticated").

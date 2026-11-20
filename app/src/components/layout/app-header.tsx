@@ -4,9 +4,12 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { OrganizationAvatar } from "@/components/layout/organization-avatar";
 import { OrganizationSwitcher } from "@/components/layout/organization-switcher";
 import { colors, fonts } from "@/constants/theme";
-import { useOrganization } from "@/context/organization";
+import { NETWORK, useOrganization } from "@/context/organization";
+import { useBrand } from "@/hooks/use-brand";
+import { textColorOn } from "@/lib/colors";
 
 type Props = {
   hasNotifications?: boolean;
@@ -19,18 +22,45 @@ export function AppHeader({
 }: Props) {
   const insets = useSafeAreaInsets();
   const { current } = useOrganization();
+  const brand = useBrand();
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const isNetwork = current.id === NETWORK.id;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + 4 }]}>
-      <BrandLogo size={58} />
+    <View
+      style={[
+        styles.container,
+        {
+          paddingTop: insets.top + 4,
+          backgroundImage: `linear-gradient(135deg, ${brand.headerFrom} 0%, ${brand.headerTo} 100%)`,
+        },
+      ]}
+    >
+      {isNetwork ? (
+        <BrandLogo size={58} />
+      ) : (
+        <View style={[styles.logoRing, { borderColor: brand.onHeader }]}>
+          <OrganizationAvatar organization={current} size={50} />
+        </View>
+      )}
 
       <View style={styles.titles}>
-        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
-          Hittegodscentralen
+        <Text
+          style={[styles.title, { color: brand.onHeader }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {current.name}
         </Text>
-        <Text style={styles.tagline} numberOfLines={1} adjustsFontSizeToFit>
-          DÆKKER ALT - OVER ALT
+        <Text
+          style={[
+            styles.tagline,
+            { color: isNetwork ? brand.accent : brand.onHeader },
+          ]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {isNetwork ? "DÆKKER ALT - OVER ALT" : "Hittegodscentralen"}
         </Text>
       </View>
 
@@ -41,8 +71,10 @@ export function AppHeader({
         accessibilityLabel="Notifikationer"
         style={({ pressed }) => [styles.bell, pressed && styles.pressed]}
       >
-        <Bell size={28} color={colors.white} strokeWidth={2} />
-        {hasNotifications && <View style={styles.badge} />}
+        <Bell size={28} color={brand.onHeader} strokeWidth={2} />
+        {hasNotifications && (
+          <View style={[styles.badge, { backgroundColor: brand.accent }]} />
+        )}
       </Pressable>
 
       <Pressable
@@ -51,10 +83,12 @@ export function AppHeader({
         accessibilityLabel={`Organisation: ${current.name}. Skift organisation`}
         style={({ pressed }) => [styles.profile, pressed && styles.pressed]}
       >
-        <View style={styles.avatar}>
-          <Text style={styles.initials}>{current.initials}</Text>
+        <View style={[styles.avatar, { backgroundColor: brand.accent }]}>
+          <Text style={[styles.initials, { color: textColorOn(brand.accent) }]}>
+            {current.initials}
+          </Text>
         </View>
-        <ChevronDown size={20} color={colors.white} strokeWidth={2.25} />
+        <ChevronDown size={20} color={brand.onHeader} strokeWidth={2.25} />
       </Pressable>
 
       <OrganizationSwitcher
@@ -72,7 +106,11 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingBottom: 12,
-    backgroundImage: `linear-gradient(135deg, ${colors.brownLight} 0%, ${colors.brownDark} 100%)`,
+  },
+  logoRing: {
+    padding: 3,
+    borderRadius: 999,
+    borderWidth: 1.5,
   },
   titles: {
     flex: 1,

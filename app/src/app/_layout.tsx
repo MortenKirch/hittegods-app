@@ -68,7 +68,8 @@ function RootStack() {
         />
         <Stack.Screen name="genstand/[id]" />
         <Stack.Screen name="filtre" />
-      </Stack.Protected>
+        <Stack.Screen name="organisationer" />
+        <Stack.Screen name="organisation/[id]" />      </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
       </Stack.Protected>
