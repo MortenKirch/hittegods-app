@@ -15,6 +15,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { AuthProvider, useAuth } from "@/context/auth";
+import { ItemFiltersProvider } from "@/context/item-filters";
 import { ItemsProvider } from "@/context/items";
 import { OrganizationProvider } from "@/context/organization";
 
@@ -36,8 +37,10 @@ export default function RootLayout() {
     <AuthProvider>
       <OrganizationProvider>
         <ItemsProvider>
-          <StatusBar style="light" />
-          <RootStack />
+          <ItemFiltersProvider>
+            <StatusBar style="light" />
+            <RootStack />
+          </ItemFiltersProvider>
         </ItemsProvider>
       </OrganizationProvider>
     </AuthProvider>
@@ -63,7 +66,9 @@ function RootStack() {
           name="opret"
           options={{ presentation: "fullScreenModal" }}
         />
-        <Stack.Screen name="genstand/[id]" />      </Stack.Protected>
+        <Stack.Screen name="genstand/[id]" />
+        <Stack.Screen name="filtre" />
+      </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
       </Stack.Protected>

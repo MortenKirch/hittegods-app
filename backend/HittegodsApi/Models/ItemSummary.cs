@@ -32,4 +32,35 @@ public class ItemQuery
     public string? Sort { get; set; }       // "oldest", or empty for newest first
     public int Limit { get; set; } = 10;    // how many items to get
     public int Offset { get; set; } = 0;    // how many items to skip (10 = get page 2)
+
+    // Only items lost or found in this period. Either can be left out.
+    public DateTimeOffset? From { get; set; }
+    public DateTimeOffset? To { get; set; }
+
+    // Only items in these regions or cities. A list is sent by repeating the
+    // name in the URL: ?region=Midtjylland&region=Hovedstaden&city=Aarhus
+    public List<string> Region { get; set; } = [];
+    public List<string> City { get; set; } = [];
+}
+
+// What GET /items/filters answers: the choices on the "Filtre" screen.
+public class FilterOptions
+{
+    public List<RegionOption> Regions { get; set; } = [];
+    public List<CityOption> Cities { get; set; } = [];
+}
+
+// One region, and how many items there are in it ("Midtjylland 14").
+public class RegionOption
+{
+    public string Name { get; set; } = "";
+    public int Count { get; set; }
+}
+
+// One city, its postal codes (so searching "8000" finds Aarhus), and its count.
+public class CityOption
+{
+    public string Name { get; set; } = "";
+    public List<string> PostalCodes { get; set; } = [];
+    public int Count { get; set; }
 }

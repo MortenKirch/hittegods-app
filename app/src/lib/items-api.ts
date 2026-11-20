@@ -26,9 +26,14 @@ export type ItemListQuery = {
   type?: "lost" | "found";
   search?: string;
   sort?: "newest" | "oldest";
+  /** Only items lost or found in this period (ISO strings). */
+  from?: string;
+  to?: string;
+  regions?: string[];
+  cities?: string[];
 };
 
-/** Builds "/items?type=lost&search=pung&limit=10&offset=20". */
+/** Builds "/items?type=lost&search=pung&region=Midtjylland&limit=10&offset=20". */
 export function itemsPath(query: ItemListQuery, limit: number, offset: number) {
   const params = new URLSearchParams({
     limit: String(limit),
@@ -37,8 +42,19 @@ export function itemsPath(query: ItemListQuery, limit: number, offset: number) {
   if (query.type) params.set("type", query.type);
   if (query.search?.trim()) params.set("search", query.search.trim());
   if (query.sort === "oldest") params.set("sort", "oldest");
+  if (query.from) params.set("from", query.from);
+  if (query.to) params.set("to", query.to);
+  // A list is sent by repeating the name: region=Midtjylland&region=Hovedstaden
+  for (const region of query.regions ?? []) params.append("region", region);
+  for (const city of query.cities ?? []) params.append("city", city);
   return `/items?${params}`;
 }
+
+/** One region or city on the "Filtre" screen, with how many items are in it. */
+export type FilterOption = { name: string; count: number; postalCodes?: string[] };
+
+/** What GET /items/filters answers with. */
+export type FilterOptions = { regions: FilterOption[]; cities: FilterOption[] };
 
 /** Turns the backend's item into the Item the cards and detail screen use. */
 export function toItem(api: ApiItem): Item {

@@ -35,6 +35,15 @@ public class ItemController(ItemService items) : ControllerBase
         return Ok(page);
     }
 
+    // GET /items/filters: the choices on the "Filtre" screen (regions and cities,
+    // each with how many items there are in it).
+    [HttpGet("filters")]
+    public async Task<IActionResult> GetFilterOptions()
+    {
+        // Ok = status 200: the choices are sent as JSON.
+        return Ok(await items.GetFilterOptionsAsync(AccessToken));
+    }
+
     // POST /items: creates a lost or found item, with an optional picture.
     // [FromForm] = the values come from a form ("multipart/form-data"), not JSON,
     // because the request can contain a picture file.

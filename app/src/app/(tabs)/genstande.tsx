@@ -13,28 +13,32 @@ import {
 import { ItemCard } from "@/components/items/item-card";
 import { SearchField } from "@/components/ui/search-field";
 import { colors, fonts } from "@/constants/theme";
-import type { ItemStatus } from "@/data/item";
+import {
+  countFilters,
+  filtersToQuery,
+  useItemFilters,
+  type ItemFilters,
+} from "@/context/item-filters";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useItemList } from "@/hooks/use-item-list";
 
-type StatusFilter = "alle" | ItemStatus;
-
-const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
+const STATUS_FILTERS: { value: ItemFilters["status"]; label: string }[] = [
   { value: "alle", label: "Alle" },
   { value: "tabt", label: "Tabt" },
   { value: "fundet", label: "Fundet" },
 ];
-
-/** The backend's name for each filter ("alle" sends no filter). */
-const STATUS_TO_TYPE = { alle: undefined, tabt: "lost", fundet: "found" } as const;
 
 /** How many items are fetched at a time while scrolling. */
 const PAGE_SIZE = 10;
 
 export default function GenstandeScreen() {
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("alle");
   const [newestFirst, setNewestFirst] = useState(true);
+  // Shared with the "Filtre" screen, so the status chips here and there agree.
+  const { filters, setFilters } = useItemFilters();
+  const status = filters.status;
+  const setStatus = (value: ItemFilters["status"]) => setFilters({ ...filters, status: value });
+  const filterCount = countFilters(filters);
 
   // Filtering, searching and sorting happen in the backend, so they also
   // cover the items that haven't been fetched yet.
@@ -42,7 +46,7 @@ export default function GenstandeScreen() {
   const { items, total, loading, loadingMore, error, loadMore, reload } =
     useItemList(
       {
-        type: STATUS_TO_TYPE[status],
+        ...filtersToQuery(filters),
         search,
         sort: newestFirst ? "newest" : "oldest",
       },
@@ -85,14 +89,21 @@ export default function GenstandeScreen() {
         </View>
 
         <Pressable
+          onPress={() => router.push("/filtre")}
           accessibilityRole="button"
+          accessibilityLabel={
+            filterCount > 0 ? `Filtre, ${filterCount} valgt` : "Filtre"
+          }
           style={({ pressed }) => [
             styles.filterButton,
+            filterCount > 0 && styles.filterButtonActive,
             pressed && styles.pressed,
           ]}
         >
           <SlidersHorizontal size={18} color={colors.ink} strokeWidth={1.75} />
-          <Text style={styles.filterButtonText}>Filtre</Text>
+          <Text style={styles.filterButtonText}>
+            {filterCount > 0 ? `Filtre (${filterCount})` : "Filtre"}
+          </Text>
         </Pressable>
       </View>
 
@@ -235,6 +246,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.card,
+  },
+  filterButtonActive: {
+    borderColor: colors.brownLight,
   },
   filterButtonText: {
     fontFamily: fonts.sansSemiBold,

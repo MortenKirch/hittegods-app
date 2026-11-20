@@ -23,13 +23,17 @@ type ListState = {
  * Call `loadMore` (e.g. from FlatList's onEndReached) to append the next page.
  * Changing the query starts over from the first page.
  */
-export function useItemList({ type, search, sort }: ItemListQuery, pageSize: number) {
+export function useItemList(query: ItemListQuery, pageSize: number) {
   const { authRequest } = useAuth();
   const { rememberItems } = useItems();
 
+  // The query as text. Lists like `regions` are new objects on every render,
+  // so they are compared as text; otherwise the list would refetch forever.
+  const queryJson = JSON.stringify(query);
+
   // Bumped by reload() to fetch the first page again with the same query.
   const [reloadCount, setReloadCount] = useState(0);
-  const key = JSON.stringify([type, search, sort, pageSize, reloadCount]);
+  const key = JSON.stringify([queryJson, pageSize, reloadCount]);
 
   const [state, setState] = useState<ListState>({ key: "", items: [], total: 0, error: false });
   const [loadingMore, setLoadingMore] = useState(false);
@@ -43,13 +47,13 @@ export function useItemList({ type, search, sort }: ItemListQuery, pageSize: num
   const fetchPage = useCallback(
     async (offset: number) => {
       const page = await authRequest<ApiItemPage>(
-        itemsPath({ type, search, sort }, pageSize, offset),
+        itemsPath(JSON.parse(queryJson), pageSize, offset),
       );
       const items = page.items.map(toItem);
       rememberItems(items);
       return { items, total: page.total };
     },
-    [authRequest, rememberItems, type, search, sort, pageSize],
+    [authRequest, rememberItems, queryJson, pageSize],
   );
 
   // First page, every time the query changes. State is only set when the
@@ -85,7 +89,7 @@ export function useItemList({ type, search, sort }: ItemListQuery, pageSize: num
     }
   }, [hasMore, loadingMore, fetchPage, items.length, key]);
 
-  const reload = useCallback(() => setReloadCount((c) => c + 1), []);
+  const reload = useCallback(() => setReloadCount((c) => c + 1), [setReloadCount]);
 
   return {
     items,

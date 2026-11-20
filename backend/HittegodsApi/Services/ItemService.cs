@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using HittegodsApi.Models;
@@ -32,7 +33,8 @@ public class ItemService(HttpClient http)
             Type = item.Type,
             Title = item.Title,
             Description = item.Description,
-            Region = item.Region,
+            // Always "Midtjylland", never "Region Midtjylland", so the region filter matches.
+            Region = item.Region?.Replace("Region ", "").Trim(),
             City = item.City,
             PostalCode = item.PostalCode,
             Address = item.Address,
@@ -118,6 +120,20 @@ public class ItemService(HttpClient http)
             filters += $"&or=(title.ilike.{like},description.ilike.{like},address.ilike.{like},city.ilike.{like})";
         }
 
+        // gte = "greater than or equal" (on or after), lt = "less than" (before).
+        // "o" writes the date like 2026-11-20T00:00:00.0000000+00:00.
+        if (query.From is { } from)
+            filters += $"&occurred_at=gte.{Uri.EscapeDataString(from.ToString("o"))}";
+        if (query.To is { } to)
+            filters += $"&occurred_at=lt.{Uri.EscapeDataString(to.ToString("o"))}";
+
+        // in.(...) = "is one of these". Older items can have "Region Midtjylland"
+        // instead of "Midtjylland", so both spellings are included.
+        if (query.Region.Count > 0)
+            filters += $"&region=in.{InList(query.Region.SelectMany(r => new[] { r, $"Region {r}" }))}";
+        if (query.City.Count > 0)
+            filters += $"&city=in.{InList(query.City)}";
+
         var order = query.Sort == "oldest" ? "created_at.asc" : "created_at.desc";
 
         using var request = new HttpRequestMessage(
@@ -143,6 +159,58 @@ public class ItemService(HttpClient http)
         {
             Items = rows.Select(ToSummary).ToList(),
             Total = total,
+        };
+    }
+
+    // A list for Supabase's in.(...) filter: ("Aarhus","København N"). Each value
+    // is in quotes so spaces and commas in names work; quotes in names are removed.
+    private static string InList(IEnumerable<string> values) =>
+        Uri.EscapeDataString(
+            "(" + string.Join(",", values.Select(v => $"\"{v.Replace("\"", "").Replace("\\", "")}\"")) + ")");
+
+    // The five Danish regions, always shown on the "Filtre" screen (also with 0 items).
+    private static readonly string[] Regions =
+        ["Hovedstaden", "Midtjylland", "Nordjylland", "Sjælland", "Syddanmark"];
+
+    // The choices on the "Filtre" screen: each region and city, with how many
+    // active items there are in it. Counted here in C# from every item's region
+    // and city, which is fine while there are a few thousand items.
+    public async Task<FilterOptions> GetFilterOptionsAsync(string accessToken)
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            "rest/v1/items?select=region,city,postal_code&is_public=eq.true&status=eq.active");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        using var response = await http.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        var rows = await response.Content.ReadFromJsonAsync<List<PlaceRow>>(SnakeCase) ?? [];
+
+        // "Region Midtjylland" counts as "Midtjylland".
+        string? RegionName(string? region) => region?.Replace("Region ", "").Trim();
+
+        return new FilterOptions
+        {
+            Regions = Regions
+                .Select(name => new RegionOption
+                {
+                    Name = name,
+                    Count = rows.Count(r => RegionName(r.Region) == name),
+                })
+                .ToList(),
+
+            // Group the items by city name, alphabetically.
+            Cities = rows
+                .Where(r => !string.IsNullOrWhiteSpace(r.City))
+                .GroupBy(r => r.City!.Trim())
+                .OrderBy(g => g.Key, StringComparer.Create(new CultureInfo("da-DK"), true))
+                .Select(g => new CityOption
+                {
+                    Name = g.Key,
+                    PostalCodes = g.Select(r => r.PostalCode).OfType<string>().Distinct().ToList(),
+                    Count = g.Count(),
+                })
+                .ToList(),
         };
     }
 
@@ -187,5 +255,13 @@ public class ItemService(HttpClient http)
     private class ImagePath
     {
         public string FilePath { get; set; } = "";
+    }
+
+    // Where one item is: what GetFilterOptionsAsync counts.
+    private class PlaceRow
+    {
+        public string? Region { get; set; }
+        public string? City { get; set; }
+        public string? PostalCode { get; set; }
     }
 }
