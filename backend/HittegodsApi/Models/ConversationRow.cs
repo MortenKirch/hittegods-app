@@ -1,27 +1,14 @@
-using Supabase.Postgrest.Attributes;
-using Supabase.Postgrest.Models;
-
 namespace HittegodsApi.Models;
 
-
-[Table("conversations")]
-public class ConversationRow : BaseModel
+// A row from the conversations table: a chat about one item between the
+// item's owner and the user who started the conversation.
+// C# names become the table's column names automatically: ItemId ↔ item_id.
+public class ConversationRow
 {
-    [PrimaryKey("id")]
     public Guid Id { get; set; }
-
-    [Column("item_id")]
     public Guid ItemId { get; set; }
-
-    [Column("owner_id")]
     public Guid OwnerId { get; set; }
-
-    [Column("starter_id")]
     public Guid StarterId { get; set; }
-
-    [Column("created_at")]
     public DateTimeOffset CreatedAt { get; set; }
-
-    [Column("last_message_at")]
     public DateTimeOffset LastMessageAt { get; set; }
 }

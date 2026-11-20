@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -36,6 +38,8 @@ type Props = {
   dismissOnBackdropPress?: boolean;
   /** Drag the sheet toward its edge (down, or up when reversed) to close. */
   swipeToClose?: boolean;
+  /** Move the sheet up above the keyboard (for sheets with text fields). */
+  avoidKeyboard?: boolean;
   /** Extra styles for the sheet surface (padding, background, …). */
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
@@ -55,6 +59,7 @@ export function PopupSheet({
   showHandle = !reversed,
   dismissOnBackdropPress = true,
   swipeToClose = true,
+  avoidKeyboard = false,
   style,
   children,
 }: Props) {
@@ -143,46 +148,50 @@ export function PopupSheet({
       navigationBarTranslucent
       onRequestClose={onClose}
     >
-      <GestureHandlerRootView
-        style={[
-          styles.root,
-          { justifyContent: reversed ? "flex-start" : "flex-end" },
-        ]}
-      >
-        <Animated.View style={[styles.backdrop, backdropStyle]}>
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={dismissOnBackdropPress ? onClose : undefined}
-            accessibilityLabel="Luk"
-          />
-        </Animated.View>
-
-        <GestureDetector gesture={pan}>
-          <Animated.View
-            accessibilityViewIsModal
-            onLayout={(e) => sheetHeight.set(e.nativeEvent.layout.height)}
-            style={[
-              styles.sheet,
-              reversed ? styles.sheetTop : styles.sheetBottom,
-              {
-                maxHeight:
-                  windowHeight - (reversed ? insets.bottom : insets.top) - 24,
-                paddingTop: reversed ? insets.top + 24 : showHandle ? 12 : 28,
-                paddingBottom: reversed
-                  ? showHandle
-                    ? 12
-                    : 28
-                  : insets.bottom + 28,
-              },
-              style,
-              sheetStyle,
-            ]}
-          >
-            {!reversed && handle}
-            {children}
-            {reversed && handle}
+      <GestureHandlerRootView style={styles.root}>
+        <KeyboardAvoidingView
+          enabled={avoidKeyboard}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={[
+            styles.root,
+            { justifyContent: reversed ? "flex-start" : "flex-end" },
+          ]}
+        >
+          <Animated.View style={[styles.backdrop, backdropStyle]}>
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={dismissOnBackdropPress ? onClose : undefined}
+              accessibilityLabel="Luk"
+            />
           </Animated.View>
-        </GestureDetector>
+
+          <GestureDetector gesture={pan}>
+            <Animated.View
+              accessibilityViewIsModal
+              onLayout={(e) => sheetHeight.set(e.nativeEvent.layout.height)}
+              style={[
+                styles.sheet,
+                reversed ? styles.sheetTop : styles.sheetBottom,
+                {
+                  maxHeight:
+                    windowHeight - (reversed ? insets.bottom : insets.top) - 24,
+                  paddingTop: reversed ? insets.top + 24 : showHandle ? 12 : 28,
+                  paddingBottom: reversed
+                    ? showHandle
+                      ? 12
+                      : 28
+                    : insets.bottom + 28,
+                },
+                style,
+                sheetStyle,
+              ]}
+            >
+              {!reversed && handle}
+              {children}
+              {reversed && handle}
+            </Animated.View>
+          </GestureDetector>
+        </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>
   );

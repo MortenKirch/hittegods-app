@@ -1,63 +1,433 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-
+import { Image } from "expo-image";
+import { router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { ArrowLeft, Camera, ChevronRight, User } from "lucide-react-native";
+import { useState, type ReactNode } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { EditProfileSheet } from "@/components/profile/edit-profile-sheet";
+import initials from "@/lib/utils";
 import { colors, fonts } from "@/constants/theme";
 import { useAuth } from "@/context/auth";
+import { useProfile } from "@/hooks/use-profile";
 
-// Temporary profile screen: shows who is logged in and lets you log out.
-export default function ProfilScreen() {
+/** Placeholder until the feature is connected to the backend. */
+function comingSoon(feature: string) {
+  Alert.alert("Kommer snart", `${feature} er ikke klar endnu.`);
+}
+
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/profil");
+}
+
+export default function AccountScreen() {
+  const insets = useSafeAreaInsets();
   const { user, signOut } = useAuth();
+  const { profile, loading, error, reload, updateProfile } = useProfile();
+  const [editing, setEditing] = useState(false);
+
+  const email = user?.email ?? "";
+
+  const handleSaved = (emailChanged: boolean) => {
+    setEditing(false);
+    if (emailChanged) {
+      Alert.alert(
+        "Bekræft din nye e-mail",
+        "Vi har sendt et link til din nye e-mail. Din e-mail skifter, når du har klikket på det.",
+      );
+    }
+  };
+  const name = profile?.fullName?.trim() || email;
+
+  const confirmSignOut = () =>
+    Alert.alert("Log ud", "Vil du logge ud af Hittegodscentralen?", [
+      { text: "Annuller", style: "cancel" },
+      { text: "Log ud", style: "destructive", onPress: signOut },
+    ]);
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Profil</Text>
-      {user && <Text style={styles.subtitle}>Logget ind som {user.email}</Text>}
+    <View style={styles.screen}>
+      <StatusBar style="dark" />
 
-      <Pressable
-        onPress={signOut}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-      >
-        <Text style={styles.buttonText}>Log ud</Text>
-      </Pressable>
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <Pressable
+          onPress={goBack}
+          accessibilityRole="button"
+          accessibilityLabel="Tilbage"
+          hitSlop={8}
+          style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+        >
+          <ArrowLeft size={22} color={colors.brownLight} strokeWidth={2} />
+        </Pressable>
+        <Text style={styles.eyebrow}>MIN PROFIL</Text>
+        <Text style={styles.title}>Konto og login</Text>
+      </View>
+
+      {loading && !profile ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={colors.brownLight} />
+        </View>
+      ) : error && !profile ? (
+        <View style={styles.center}>
+          <Text style={styles.errorText}>Kunne ikke hente din profil.</Text>
+          <Pressable
+            onPress={reload}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
+          >
+            <Text style={styles.retryText}>Prøv igen</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: insets.bottom + 32 },
+          ]}
+        >
+          <View style={[styles.card, styles.profileCard]}>
+            <View style={styles.avatar}>
+              {profile?.avatarUrl ? (
+                <Image
+                  source={{ uri: profile.avatarUrl }}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                />
+              ) : (
+                <Text style={styles.avatarText}>{initials(name)}</Text>
+              )}
+            </View>
+
+            <View style={styles.profileText}>
+              <Text style={styles.name} numberOfLines={2}>
+                {name}
+              </Text>
+              <Text style={styles.email} numberOfLines={1}>
+                {email}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            <View style={styles.cardHeader}>
+              <Text style={styles.cardTitle}>Personlige oplysninger</Text>
+              <Pressable
+                onPress={() => setEditing(true)}
+                accessibilityRole="button"
+                hitSlop={10}
+              >
+                <Text style={styles.edit}>Rediger</Text>
+              </Pressable>
+            </View>
+            <InfoRow label="Fulde navn" value={profile?.fullName} />
+            <InfoRow label="E-mail" value={email} divider />
+            <InfoRow label="Telefon" value={profile?.phone} divider />
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Sikkerhed</Text>
+            <Pressable
+              onPress={() => comingSoon("Skift adgangskode")}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.securityRow,
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.securityIcon}>
+                <User size={18} color={colors.brownLight} strokeWidth={2} />
+              </View>
+              <View style={styles.securityText}>
+                <Text style={styles.securityTitle}>Adgangskode</Text>
+                <Text style={styles.securitySubtitle}>
+                  Skift din adgangskode
+                </Text>
+              </View>
+              <Text style={styles.dots}>••••••••</Text>
+              <ChevronRight size={18} color={colors.ink} strokeWidth={2} />
+            </Pressable>
+          </View>
+
+          <Pressable
+            onPress={confirmSignOut}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.card,
+              styles.signOut,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.signOutText}>Log ud</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => comingSoon("Slet konto")}
+            accessibilityRole="button"
+            hitSlop={10}
+            style={({ pressed }) => [styles.delete, pressed && styles.pressed]}
+          >
+            <Text style={styles.deleteText}>Slet konto</Text>
+          </Pressable>
+        </ScrollView>
+      )}
+
+      <EditProfileSheet
+        visible={editing}
+        onClose={() => setEditing(false)}
+        profile={profile}
+        email={email}
+        onSave={updateProfile}
+        onSaved={handleSaved}
+      />
+    </View>
+  );
+}
+
+function InfoRow({
+  label,
+  value,
+  divider = false,
+}: {
+  label: string;
+  value?: string | null;
+  divider?: boolean;
+}): ReactNode {
+  return (
+    <View style={[styles.infoRow, divider && styles.divider]}>
+      <Text style={styles.infoLabel}>{label}</Text>
+      {value ? (
+        <Text style={styles.infoValue}>{value}</Text>
+      ) : (
+        <Text style={styles.infoEmpty}>Ikke tilføjet</Text>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
+    flex: 1,
+    backgroundColor: colors.page,
+  },
+  header: {
+    alignItems: "center",
+    paddingBottom: 18,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.cream,
+  },
+  back: {
+    position: "absolute",
+    left: 20,
+    bottom: 18,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.chip,
+  },
+  eyebrow: {
+    fontFamily: fonts.sansBold,
+    fontSize: 11,
+    letterSpacing: 1.6,
+    color: colors.copper,
+  },
+  title: {
+    marginTop: 6,
+    fontFamily: fonts.serif,
+    fontSize: 24,
+    color: colors.ink,
+  },
+  center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    gap: 14,
     paddingHorizontal: 24,
-    backgroundColor: colors.page,
   },
-  title: {
-    fontFamily: fonts.serif,
-    fontSize: 28,
-    color: colors.ink,
-  },
-  subtitle: {
-    marginTop: 8,
+  errorText: {
     fontFamily: fonts.sans,
     fontSize: 14,
     color: colors.textMuted,
-    textAlign: "center",
   },
-  button: {
-    marginTop: 24,
-    height: 50,
-    paddingHorizontal: 32,
+  retry: {
+    height: 44,
+    paddingHorizontal: 22,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 14,
+    borderRadius: 12,
     backgroundColor: colors.brownLight,
   },
-  buttonText: {
+  retryText: {
     fontFamily: fonts.sansSemiBold,
-    fontSize: 15,
+    fontSize: 14,
     color: colors.white,
   },
+  content: {
+    padding: 16,
+    gap: 14,
+  },
+  card: {
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  profileCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+  },
+  avatar: {
+    width: 72,
+    height: 72,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    backgroundColor: colors.brownDark,
+  },
+  avatarText: {
+    fontFamily: fonts.serif,
+    fontSize: 24,
+    color: colors.white,
+  },
+  avatarBadge: {
+    position: "absolute",
+    right: -6,
+    bottom: -6,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 3,
+    borderColor: colors.card,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.gold,
+  },
+  profileText: {
+    flex: 1,
+  },
+  name: {
+    fontFamily: fonts.serif,
+    fontSize: 22,
+    color: colors.ink,
+  },
+  email: {
+    marginTop: 4,
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.textMuted,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 4,
+  },
+  cardTitle: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 16,
+    color: colors.ink,
+  },
+  edit: {
+    fontFamily: fonts.sansBold,
+    fontSize: 12,
+    color: colors.brown,
+  },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 18,
+  },
+  divider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  infoLabel: {
+    width: 116,
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  infoValue: {
+    flex: 1,
+    fontFamily: fonts.sansBold,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  infoEmpty: {
+    flex: 1,
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.textMuted,
+  },
+  securityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginTop: 16,
+  },
+  securityIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FBEFD3",
+  },
+  securityText: {
+    flex: 1,
+  },
+  securityTitle: {
+    fontFamily: fonts.sansBold,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  securitySubtitle: {
+    marginTop: 3,
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  dots: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    letterSpacing: 1,
+    color: colors.textMuted,
+  },
+  signOut: {
+    alignItems: "center",
+    paddingVertical: 17,
+    backgroundColor: colors.white,
+  },
+  signOutText: {
+    fontFamily: fonts.sansBold,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  delete: {
+    alignSelf: "center",
+    marginTop: 8,
+    paddingVertical: 4,
+  },
+  deleteText: {
+    fontFamily: fonts.sansBold,
+    fontSize: 13,
+    color: colors.copper,
+  },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.75,
   },
 });

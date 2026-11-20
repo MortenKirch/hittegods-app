@@ -1,34 +1,37 @@
+using HittegodsApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
-using Supabase.Core.Http;
-using Supabase.Extensions.DependencyInjection;
-using HittegodsApi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Læses én gang og bruges både af Supabase-klienten og JWT-valideringen.
-var supabaseUrl = builder.Configuration["Supabase:Url"]!;
-var supabaseKey = builder.Configuration["Supabase:Key"]!;
+// Supabase-projektets adresse og nøgle, fra appsettings.json.
+// Mangler en af dem, stopper serveren med det samme og siger hvorfor.
+var supabaseUrl = builder.Configuration["Supabase:Url"]
+    ?? throw new InvalidOperationException("Supabase:Url mangler i appsettings.json");
+var supabaseKey = builder.Configuration["Supabase:Key"]
+    ?? throw new InvalidOperationException("Supabase:Key mangler i appsettings.json");
 
+// Gør det muligt at bruge controllers (klasserne i Controllers/).
 builder.Services.AddControllers();
-builder.Services.AddHttpClient<AuthService>(client =>
+
+// Registrerer services, så controllers kan få dem i deres constructor.
+// Hver service får en HttpClient, der allerede peger på Supabase og sender
+// nøglen ("apikey"), som Supabase kræver på alle kald.
+void ConfigureSupabaseHttp(HttpClient client)
 {
     client.BaseAddress = new Uri($"{supabaseUrl}/");
     client.DefaultRequestHeaders.Add("apikey", supabaseKey);
-});
-builder.Services.AddSupabase(
-    supabaseUrl: supabaseUrl,
-    supabaseKey: supabaseKey,
-    configureOptions: options =>
-    {
-        options.AutoConnectRealtime = true;
-        options.PostgrestRetry = new RetryOptions { MaxRetries = 3 };
-    });
+}
+builder.Services.AddHttpClient<AuthService>(ConfigureSupabaseHttp);
+builder.Services.AddHttpClient<UserService>(ConfigureSupabaseHttp);
 
+// Tjekker access tokens fra appen ("Authorization: Bearer <token>").
+// Et token er gyldigt, når det er signeret af Supabase, ikke er udløbet,
+// og er udstedt til en logget ind bruger ("authenticated").
+// Nøglerne til at tjekke signaturen hentes automatisk fra Supabase.
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        // Nye signing keys: nøglerne hentes automatisk herfra
         options.Authority = $"{supabaseUrl}/auth/v1";
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -36,10 +39,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = "authenticated",
         };
     });
+
+// Gør det muligt at bruge [Authorize] på controllers.
 builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
-app.UseHttpsRedirection();
+// Rækkefølgen betyder noget: først finde ud af hvem brugeren er (token),
+// så tjekke om de må, og til sidst sende forespørgslen til den rigtige controller.
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

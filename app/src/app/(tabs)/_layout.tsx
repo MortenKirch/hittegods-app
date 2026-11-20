@@ -23,7 +23,10 @@ export default function TabsLayout() {
           },
         }}
       />
-      <Tabs.Screen name="profil" options={{ title: "Profil" }} />
+      <Tabs.Screen
+        name="profil"
+        options={{ title: "Profil", headerShown: false }}
+      />
       <Tabs.Screen name="beskeder" options={{ title: "Beskeder" }} />
     </Tabs>
   );

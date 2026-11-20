@@ -63,8 +63,7 @@ function RootStack() {
           name="opret"
           options={{ presentation: "fullScreenModal" }}
         />
-        <Stack.Screen name="genstand/[id]" />
-      </Stack.Protected>
+        <Stack.Screen name="genstand/[id]" />      </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
       </Stack.Protected>
