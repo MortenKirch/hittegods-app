@@ -50,7 +50,7 @@ export function ItemCard({ item, variant = "compact", onPress, onEdit }: Props) 
 
         <Text
           style={[styles.title, detailed && styles.titleDetailed]}
-          numberOfLines={detailed ? 2 : 1}
+          numberOfLines={1}
         >
           {item.title}
         </Text>
@@ -94,6 +94,12 @@ export function ItemCard({ item, variant = "compact", onPress, onEdit }: Props) 
 
 const IMAGE_WIDTH = 82;
 
+/**
+ * Room for the place/date line, 1 line of title, 3 lines of description and
+ * "Se genstand", with the padding around them.
+ */
+const DETAILED_HEIGHT = 168;
+
 const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
@@ -105,8 +111,10 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     boxShadow: "0 2px 6px rgba(54, 35, 27, 0.06)",
   },
+  // The same height for every card on Genstande, however long the texts are:
+  // the title gets 1 line, the description up to 3 (the rest becomes "…").
   cardDetailed: {
-    minHeight: 128,
+    height: DETAILED_HEIGHT,
     borderRadius: 14,
   },
   pressed: {
