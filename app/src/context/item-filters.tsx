@@ -62,6 +62,12 @@ export function filtersToQuery(filters: ItemFilters): ItemListQuery {
 type ItemFiltersContextValue = {
   filters: ItemFilters;
   setFilters: (filters: ItemFilters) => void;
+  /**
+   * The text in Genstande's search field. Shared, so the front page's search
+   * can fill it in before opening Genstande.
+   */
+  search: string;
+  setSearch: (search: string) => void;
 };
 
 const ItemFiltersContext = createContext<ItemFiltersContextValue | null>(null);
@@ -69,7 +75,11 @@ const ItemFiltersContext = createContext<ItemFiltersContextValue | null>(null);
 /** The filters used on the Genstande tab. Reset when the app restarts. */
 export function ItemFiltersProvider({ children }: { children: ReactNode }) {
   const [filters, setFilters] = useState(NO_FILTERS);
-  const value = useMemo(() => ({ filters, setFilters }), [filters]);
+  const [search, setSearch] = useState("");
+  const value = useMemo(
+    () => ({ filters, setFilters, search, setSearch }),
+    [filters, search],
+  );
   return <ItemFiltersContext value={value}>{children}</ItemFiltersContext>;
 }
 

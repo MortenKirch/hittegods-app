@@ -33,10 +33,10 @@ const STATUS_FILTERS: { value: ItemFilters["status"]; label: string }[] = [
 const PAGE_SIZE = 10;
 
 export default function GenstandeScreen() {
-  const [query, setQuery] = useState("");
   const [newestFirst, setNewestFirst] = useState(true);
   // Shared with the "Filtre" screen, so the status chips here and there agree.
-  const { filters, setFilters } = useItemFilters();
+  // The search text is shared, so the front page's search can fill it in.
+  const { filters, setFilters, search: query, setSearch: setQuery } = useItemFilters();
   const { current: organization } = useOrganization();
   const status = filters.status;
   const setStatus = (value: ItemFilters["status"]) => setFilters({ ...filters, status: value });

@@ -1,4 +1,5 @@
 import { Image } from "expo-image";
+import { useState } from "react";
 import { Link, router } from "expo-router";
 import { Building2, ChevronRight } from "lucide-react-native";
 import {
@@ -13,6 +14,7 @@ import {
 import { ItemCard } from "@/components/items/item-card";
 import { SearchField } from "@/components/ui/search-field";
 import { colors, fonts } from "@/constants/theme";
+import { useItemFilters } from "@/context/item-filters";
 import { NETWORK, useOrganization } from "@/context/organization";
 import { useBrand } from "@/hooks/use-brand";
 import { useItemList } from "@/hooks/use-item-list";
@@ -25,6 +27,14 @@ const LATEST_COUNT = 6;
 
 export default function HomeScreen() {
   const { current: organization } = useOrganization();
+  const { setSearch } = useItemFilters();
+  const [searchText, setSearchText] = useState("");
+
+  // "Søg" on the keyboard: open Genstande with the same search filled in.
+  const search = () => {
+    setSearch(searchText.trim());
+    router.navigate("/genstande");
+  };
   const brand = useBrand();
   const isNetwork = organization.id === NETWORK.id;
 
@@ -91,6 +101,9 @@ export default function HomeScreen() {
 
       <View style={styles.panel}>
         <SearchField
+          value={searchText}
+          onChangeText={setSearchText}
+          onSubmitEditing={search}
           placeholder={
             isNetwork ? undefined : `Søg i ${organization.name}s genstande`
           }
