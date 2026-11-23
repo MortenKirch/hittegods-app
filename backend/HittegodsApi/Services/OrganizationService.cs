@@ -42,6 +42,17 @@ public class OrganizationService(HttpClient http, IConfiguration config)
         return rows.Count > 0;
     }
 
+    // Removes another user's public item from the organization's page. The item
+    // itself is not changed and can still be seen in the whole network.
+    // "ignore-duplicates": hiding an item that is already hidden does nothing.
+    public async Task HideItemAsync(Guid organizationId, Guid itemId, Guid hiddenBy)
+    {
+        await PostAsync<List<JsonElement>>(
+            "rest/v1/organization_hidden_items?on_conflict=organization_id,item_id",
+            new { organization_id = organizationId, item_id = itemId, hidden_by = hiddenBy },
+            prefer: "resolution=ignore-duplicates,return=minimal");
+    }
+
     // Everyone in the organization, owners first, then admins, then members.
     // The caller (the controller) has already checked that the user is owner or admin.
     public async Task<List<OrganizationMember>> GetMembersAsync(Guid organizationId)

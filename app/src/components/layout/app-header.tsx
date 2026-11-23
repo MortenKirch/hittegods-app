@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { Bell, ChevronDown } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -36,13 +37,22 @@ export function AppHeader({
         },
       ]}
     >
-      {isNetwork ? (
-        <BrandLogo size={58} />
-      ) : (
-        <View style={[styles.logoRing, { borderColor: brand.onHeader }]}>
-          <OrganizationAvatar organization={current} size={50} />
-        </View>
-      )}
+      {/* The logo leads to the front page ("/" is the Hjem tab). */}
+      <Pressable
+        onPress={() => router.navigate("/")}
+        accessibilityRole="button"
+        accessibilityLabel="Gå til forsiden"
+        hitSlop={6}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        {isNetwork ? (
+          <BrandLogo size={58} />
+        ) : (
+          <View style={[styles.logoRing, { borderColor: brand.onHeader }]}>
+            <OrganizationAvatar organization={current} size={50} />
+          </View>
+        )}
+      </Pressable>
 
       <View style={styles.titles}>
         <Text

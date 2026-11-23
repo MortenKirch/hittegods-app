@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ArrowLeft, Building2, ChevronRight, User } from "lucide-react-native";
+import { ArrowLeft, Building2, ChevronRight } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
@@ -151,32 +151,13 @@ export default function AccountScreen() {
             <InfoRow label="Fulde navn" value={profile?.fullName} />
             <InfoRow label="E-mail" value={email} divider />
             <InfoRow label="Telefon" value={profile?.phone} divider />
+            <InfoRow
+              label="Adgangskode"
+              value="••••••••"
+              divider
+              onEdit={() => comingSoon("Skift adgangskode")}
+            />
           </View>
-
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Sikkerhed</Text>
-            <Pressable
-              onPress={() => comingSoon("Skift adgangskode")}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.securityRow,
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.securityIcon}>
-                <User size={18} color={colors.brownLight} strokeWidth={2} />
-              </View>
-              <View style={styles.securityText}>
-                <Text style={styles.securityTitle}>Adgangskode</Text>
-                <Text style={styles.securitySubtitle}>
-                  Skift din adgangskode
-                </Text>
-              </View>
-              <Text style={styles.dots}>••••••••</Text>
-              <ChevronRight size={18} color={colors.ink} strokeWidth={2} />
-            </Pressable>
-          </View>
-
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Organisationer</Text>
             <Pressable
@@ -293,10 +274,13 @@ function InfoRow({
   label,
   value,
   divider = false,
+  onEdit,
 }: {
   label: string;
   value?: string | null;
   divider?: boolean;
+  /** Shows a "Rediger" link on the right, for a row edited on its own. */
+  onEdit?: () => void;
 }): ReactNode {
   return (
     <View style={[styles.infoRow, divider && styles.divider]}>
@@ -305,6 +289,16 @@ function InfoRow({
         <Text style={styles.infoValue}>{value}</Text>
       ) : (
         <Text style={styles.infoEmpty}>Ikke tilføjet</Text>
+      )}
+      {onEdit && (
+        <Pressable
+          onPress={onEdit}
+          accessibilityRole="button"
+          accessibilityLabel={`Rediger ${label.toLowerCase()}`}
+          hitSlop={10}
+        >
+          <Text style={styles.edit}>Rediger</Text>
+        </Pressable>
       )}
     </View>
   );
@@ -496,12 +490,6 @@ const styles = StyleSheet.create({
     marginTop: 3,
     fontFamily: fonts.sans,
     fontSize: 11,
-    color: colors.textMuted,
-  },
-  dots: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    letterSpacing: 1,
     color: colors.textMuted,
   },
   signOut: {

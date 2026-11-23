@@ -67,6 +67,26 @@ public class OrganizationController(OrganizationService organizations, ItemServi
         return NoContent();
     }
 
+    // POST /organizations/{organizationId}/items/{itemId}/hide: removes another
+    // user's public item from the organization's page (it isn't deleted; it can
+    // still be seen in the whole network). Only owner or admin.
+    [HttpPost("{organizationId:guid}/items/{itemId:guid}/hide")]
+    public async Task<IActionResult> HideItem(Guid organizationId, Guid itemId)
+    {
+        var role = await organizations.GetRoleAsync(organizationId, UserId);
+        if (role is not ("owner" or "admin"))
+            return StatusCode(403, new { message = "Kun ejere og administratorer kan fjerne opslag" });
+
+        // The organization's own items are resolved or deleted instead, not hidden.
+        if (await organizations.IsOrganizationItemAsync(organizationId, itemId))
+            return BadRequest(new { message = "Organisationens egne opslag slettes i stedet for at blive fjernet" });
+
+        await organizations.HideItemAsync(organizationId, itemId, UserId);
+
+        // NoContent = status 204: done, and there is nothing to send back.
+        return NoContent();
+    }
+
     // The rules for changing an item. Returns the error to send back, or null if allowed.
     // (These are checked here, because the service uses the secret key.)
     private async Task<IActionResult?> CheckCanManageItem(Guid organizationId, Guid itemId)

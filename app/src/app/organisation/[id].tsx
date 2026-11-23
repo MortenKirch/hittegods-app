@@ -188,10 +188,12 @@ function ItemsTab({ organization }: { organization: Organization }) {
   // The item whose "Rediger" sheet is open.
   const [editing, setEditing] = useState<Item | null>(null);
 
-  // Owners and admins can edit the items created in the organization, but not
-  // public items from others that are only shown because they are in its area.
-  const canEdit = (item: Item) =>
-    canCustomize(organization) && item.organizationId === organization.id;
+  // Owners and admins can edit every item on the organization's page:
+  // - items created in the organization: mark as resolved or delete
+  // - public items from others (shown because they're in the area): only
+  //   remove them from the organization's page
+  const canEdit = canCustomize(organization);
+  const isOwnItem = (item: Item) => item.organizationId === organization.id;
 
   return (
     <>
@@ -203,7 +205,7 @@ function ItemsTab({ organization }: { organization: Organization }) {
           <ItemCard
             item={item}
             onPress={() => router.push(`/genstand/${item.id}`)}
-            onEdit={canEdit(item) ? () => setEditing(item) : undefined}
+            onEdit={canEdit ? () => setEditing(item) : undefined}
           />
         )}
         onEndReached={loadMore}
@@ -228,6 +230,7 @@ function ItemsTab({ organization }: { organization: Organization }) {
       <ManageItemSheet
         item={editing}
         basePath={`/organizations/${organization.id}/items`}
+        hideOnlyFrom={editing && !isOwnItem(editing) ? organization.name : undefined}
         onClose={() => setEditing(null)}
         // Resolved and deleted items disappear, so fetch the list again.
         onChanged={reload}
