@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 
-import type { Item } from "@/data/item";
+import type { Item } from "@/lib/items-api";
 
 type ItemsContextValue = {
   /** An item that has been shown in a list (or created) since the app started. */

@@ -7,7 +7,7 @@ import {
 } from "react-native";
 
 import { colors, fonts } from "@/constants/theme";
-import type { ItemStatus } from "@/data/item";
+import type { ItemStatus } from "@/lib/items-api";
 
 const STATUS = {
   fundet: { label: "FUNDET", color: colors.green },

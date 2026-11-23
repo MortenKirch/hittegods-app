@@ -20,7 +20,7 @@ import { initials } from "@/lib/utils";
 import { colors, fonts } from "@/constants/theme";
 import { useAuth } from "@/context/auth";
 import { NETWORK, useOrganization } from "@/context/organization";
-import type { Item } from "@/data/item";
+import type { Item } from "@/lib/items-api";
 import { useItemList } from "@/hooks/use-item-list";
 import { useProfile } from "@/hooks/use-profile";
 

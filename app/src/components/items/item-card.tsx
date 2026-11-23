@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { StatusBadge } from "@/components/items/status-badge";
 import { colors, fonts } from "@/constants/theme";
-import type { Item } from "@/data/item";
+import type { Item } from "@/lib/items-api";
 
 type Props = {
   item: Item;

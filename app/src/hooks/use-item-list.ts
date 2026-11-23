@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/context/auth";
 import { useItems } from "@/context/items";
-import type { Item } from "@/data/item";
 import {
   itemsPath,
   toItem,
   type ApiItemPage,
   type ItemListQuery,
+  type Item,
 } from "@/lib/items-api";
 
 type ListState = {

@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "rea
 import { PopupSheet } from "@/components/ui/popup-sheet";
 import { colors, fonts } from "@/constants/theme";
 import { useAuth } from "@/context/auth";
-import type { Item } from "@/data/item";
+import type { Item } from "@/lib/items-api";
 import { ApiError } from "@/lib/api";
 
 type Props = {

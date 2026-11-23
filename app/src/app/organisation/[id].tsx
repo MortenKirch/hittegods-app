@@ -28,7 +28,7 @@ import {
   type Organization,
   type Role,
 } from "@/context/organization";
-import type { Item } from "@/data/item";
+import type { Item } from "@/lib/items-api";
 import { brandFrom } from "@/hooks/use-brand";
 import { useItemList } from "@/hooks/use-item-list";
 import { ApiError } from "@/lib/api";
