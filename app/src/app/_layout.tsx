@@ -60,7 +60,11 @@ function RootStack() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={isSignedIn}>
+      {/* redirectTo = where to go when the guard stops being true. Without it,
+          Expo Router guesses from the first route, "(auth)", which has no page
+          of its own, and shows "Unmatched route". */}
+      {/* Logged out (also after "Log ud"): the welcome screen. */}
+      <Stack.Protected guard={isSignedIn} redirectTo="/velkommen">
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
           name="opret"
@@ -69,8 +73,10 @@ function RootStack() {
         <Stack.Screen name="genstand/[id]" />
         <Stack.Screen name="filtre" />
         <Stack.Screen name="organisationer" />
-        <Stack.Screen name="organisation/[id]" />      </Stack.Protected>
-      <Stack.Protected guard={!isSignedIn}>
+        <Stack.Screen name="organisation/[id]" />
+      </Stack.Protected>
+      {/* Logged in: the front page. */}
+      <Stack.Protected guard={!isSignedIn} redirectTo="/">
         <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
       </Stack.Protected>
     </Stack>

@@ -1,17 +1,22 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AuthBackground } from "@/components/auth/auth-background";
 import { PagerDots } from "@/components/auth/pager-dots";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { colors, fonts } from "@/constants/theme";
+import { useSheetTransition } from "@/hooks/use-sheet-transition";
 
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
 
-  const goToLogin = () => router.push("/log-ind");
+  const sheet = useSheetTransition();
+
+  // The card slides down, then "Log ind" opens with its card sliding up.
+  const goToLogin = () => sheet.leave(() => router.push("/log-ind"));
 
   return (
     <AuthBackground>
@@ -32,7 +37,7 @@ export default function WelcomeScreen() {
         style={styles.dots}
       />
 
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
+      <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }, sheet.style]}>
         <Text style={styles.heading}>
           Gør det nemt at finde{"\n"}hvad der er dit
         </Text>
@@ -47,7 +52,7 @@ export default function WelcomeScreen() {
         >
           <Text style={styles.primaryText}>Kom i gang</Text>
         </Pressable>
-      </View>
+      </Animated.View>
     </AuthBackground>
   );
 }

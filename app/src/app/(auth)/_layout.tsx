@@ -5,6 +5,7 @@ export default function AuthLayout() {
     <Stack screenOptions={{ headerShown: false, animation: "fade" }}>
       <Stack.Screen name="velkommen" />
       <Stack.Screen name="log-ind" />
+      <Stack.Screen name="opret-konto" />
     </Stack>
   );
 }

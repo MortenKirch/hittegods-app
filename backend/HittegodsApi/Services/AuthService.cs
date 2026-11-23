@@ -23,6 +23,47 @@ public class AuthService(HttpClient http)
         return await response.Content.ReadFromJsonAsync<SupabaseSession>(SnakeCase);
     }
 
+    // Opretter en ny bruger i Supabase. Navnet sendes med som "metadata"
+    // (full_name), så databasens trigger handle_new_user kan lægge det i
+    // users-tabellen, når brugeren oprettes.
+    public async Task<RegisterResult> RegisterAsync(string fullName, string email, string password)
+    {
+        var response = await http.PostAsJsonAsync(
+            "auth/v1/signup",
+            new { email, password, data = new { full_name = fullName } });
+        var body = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            // Supabase says what went wrong in "error_code" (newer) or "code".
+            using var error = JsonDocument.Parse(body);
+            var code = error.RootElement.TryGetProperty("error_code", out var c) ? c.GetString()
+                     : error.RootElement.TryGetProperty("code", out c) ? c.ToString()
+                     : null;
+            return new RegisterResult
+            {
+                Status = code switch
+                {
+                    "user_already_exists" or "email_exists" => RegisterStatus.EmailTaken,
+                    "weak_password" => RegisterStatus.WeakPassword,
+                    _ => RegisterStatus.Invalid,
+                },
+            };
+        }
+
+        // Without e-mail confirmation, Supabase logs the user in right away and
+        // sends a session (with access_token). With it, only the new user comes
+        // back, and the user must click the link in the mail first.
+        if (!body.Contains("\"access_token\""))
+            return new RegisterResult { Status = RegisterStatus.ConfirmEmail };
+
+        return new RegisterResult
+        {
+            Status = RegisterStatus.SignedIn,
+            Session = JsonSerializer.Deserialize<SupabaseSession>(body, SnakeCase),
+        };
+    }
+
     // Bytter et refresh token til en ny session. Supabase giver samtidig et nyt
     // refresh token, og det gamle kan ikke bruges igen.
     public async Task<SupabaseSession?> RefreshAsync(string refreshToken)

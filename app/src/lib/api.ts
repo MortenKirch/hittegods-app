@@ -1,14 +1,33 @@
+import Constants from "expo-constants";
+import * as Device from "expo-device";
 import { Platform } from "react-native";
 
+/** The port the backend runs on (see backend/HittegodsApi/Properties/launchSettings.json). */
+const API_PORT = 5096;
+
 /**
- * Address of the C# backend. Set EXPO_PUBLIC_API_URL in app/.env.local to
- * override it (needed on a real phone: use your Mac's local IP address).
- * Without it: localhost, or 10.0.2.2 on the Android emulator, which is how
- * the emulator reaches the Mac.
+ * The Mac that runs "expo start", e.g. "192.168.1.99". During development the
+ * phone got the app from it, so it can also reach the backend there. Expo gives
+ * it as hostUri, e.g. "192.168.1.99:8081" (8081 is Metro's port, not ours).
+ * Missing in a finished app.
+ */
+const devMachine = Constants.expoConfig?.hostUri?.split(":")[0];
+
+/**
+ * Address of the C# backend, in this order:
+ * 1. EXPO_PUBLIC_API_URL in app/.env.local, if set (e.g. a server on the internet).
+ * 2. On a real phone: the Mac running "expo start". The backend must then listen
+ *    on the network: dotnet watch --urls http://0.0.0.0:5096
+ * 3. In a simulator/emulator: localhost (iOS) or 10.0.2.2 (the Android
+ *    emulator's name for the Mac). Works with the normal "dotnet watch".
  */
 export const API_URL =
   process.env.EXPO_PUBLIC_API_URL ??
-  (Platform.OS === "android" ? "http://10.0.2.2:5096" : "http://localhost:5096");
+  (Device.isDevice && devMachine
+    ? `http://${devMachine}:${API_PORT}`
+    : Platform.OS === "android"
+      ? `http://10.0.2.2:${API_PORT}`
+      : `http://localhost:${API_PORT}`);
 
 /** The server answered with an error status (4xx/5xx). */
 export class ApiError extends Error {

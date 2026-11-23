@@ -14,6 +14,7 @@ import {
   type TextInputInstance,
   View,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AuthBackground } from "@/components/auth/auth-background";
@@ -21,6 +22,7 @@ import { PagerDots } from "@/components/auth/pager-dots";
 import { SocialButton } from "@/components/auth/social-button";
 import { colors, fonts } from "@/constants/theme";
 import { useAuth } from "@/context/auth";
+import { useSheetTransition } from "@/hooks/use-sheet-transition";
 import { ApiError, NetworkError } from "@/lib/api";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,6 +46,8 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { signIn } = useAuth();
   const passwordRef = useRef<TextInputInstance>(null);
+  // The card slides down before moving on, and up when this screen is shown.
+  const sheet = useSheetTransition();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -79,131 +83,139 @@ export default function LoginScreen() {
       <PagerDots
         count={2}
         active={1}
-        onPress={() => router.back()}
+        // Back to the welcome screen. After logging out, "Log ind" is the only
+        // screen, so there is nothing to go back to: then open it instead.
+        onPress={() => sheet.leave(() => router.dismissTo("/velkommen"))}
         style={{ paddingTop: insets.top + 12, paddingBottom: 14 }}
       />
 
-      <KeyboardAvoidingView
-        style={styles.sheet}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
-        <ScrollView
-          contentContainerStyle={[
-            styles.content,
-            { paddingBottom: insets.bottom + 24 },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          showsVerticalScrollIndicator={false}
+      <Animated.View style={[styles.sheet, sheet.style]}>
+        <KeyboardAvoidingView
+          style={styles.fill}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
         >
-          <Text style={styles.eyebrow}>VELKOMMEN</Text>
-          <Text style={styles.title}>Log ind</Text>
-
-          <View style={styles.socials}>
-            <SocialButton
-              provider="google"
-              onPress={() => comingSoon("Log ind med Google")}
-            />
-            <SocialButton
-              provider="apple"
-              onPress={() => comingSoon("Log ind med Apple")}
-            />
-          </View>
-
-          <View style={styles.divider}>
-            <View style={styles.line} />
-            <Text style={styles.dividerText}>eller</Text>
-            <View style={styles.line} />
-          </View>
-
-          <Text style={styles.label}>E-mail</Text>
-          <TextInput
-            style={styles.input}
-            value={email}
-            onChangeText={(text) => {
-              setEmail(text);
-              if (error) setError(null);
-            }}
-            placeholder="din@email.dk"
-            placeholderTextColor={colors.textMuted}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            textContentType="emailAddress"
-            returnKeyType="next"
-            submitBehavior="submit"
-            onSubmitEditing={() => passwordRef.current?.focus()}
-          />
-
-          <Text style={[styles.label, styles.labelSpacing]}>Adgangskode</Text>
-          <TextInput
-            ref={passwordRef}
-            style={styles.input}
-            value={password}
-            onChangeText={(text) => {
-              setPassword(text);
-              if (error) setError(null);
-            }}
-            placeholder="Indtast din adgangskode"
-            placeholderTextColor={colors.textMuted}
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete="current-password"
-            textContentType="password"
-            returnKeyType="go"
-            onSubmitEditing={handleLogin}
-          />
-
-          <Pressable
-            onPress={() => comingSoon("Nulstil adgangskode")}
-            accessibilityRole="button"
-            hitSlop={8}
-            style={({ pressed }) => [styles.forgot, pressed && styles.pressed]}
-          >
-            <Text style={styles.forgotText}>Glemt adgangskode?</Text>
-          </Pressable>
-
-          {error && (
-            <Text style={styles.error} accessibilityLiveRegion="polite">
-              {error}
-            </Text>
-          )}
-
-          <Pressable
-            onPress={handleLogin}
-            disabled={submitting}
-            accessibilityRole="button"
-            aria-busy={submitting}
-            style={({ pressed }) => [
-              styles.primary,
-              (pressed || submitting) && styles.pressed,
+          <ScrollView
+            contentContainerStyle={[
+              styles.content,
+              { paddingBottom: insets.bottom + 24 },
             ]}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
           >
-            {submitting ? (
-              <ActivityIndicator color={colors.white} />
-            ) : (
-              <Text style={styles.primaryText}>Log ind</Text>
-            )}
-          </Pressable>
+            <Text style={styles.eyebrow}>VELKOMMEN</Text>
+            <Text style={styles.title}>Log ind</Text>
 
-          <View style={styles.signup}>
-            <Text style={styles.signupText}>Har du ikke en konto? </Text>
+            <View style={styles.socials}>
+              <SocialButton
+                provider="google"
+                onPress={() => comingSoon("Log ind med Google")}
+              />
+              <SocialButton
+                provider="apple"
+                onPress={() => comingSoon("Log ind med Apple")}
+              />
+            </View>
+
+            <View style={styles.divider}>
+              <View style={styles.line} />
+              <Text style={styles.dividerText}>eller</Text>
+              <View style={styles.line} />
+            </View>
+
+            <Text style={styles.label}>E-mail</Text>
+            <TextInput
+              style={styles.input}
+              value={email}
+              onChangeText={(text) => {
+                setEmail(text);
+                if (error) setError(null);
+              }}
+              placeholder="din@email.dk"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="emailAddress"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+            />
+
+            <Text style={[styles.label, styles.labelSpacing]}>Adgangskode</Text>
+            <TextInput
+              ref={passwordRef}
+              style={styles.input}
+              value={password}
+              onChangeText={(text) => {
+                setPassword(text);
+                if (error) setError(null);
+              }}
+              placeholder="Indtast din adgangskode"
+              placeholderTextColor={colors.textMuted}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="current-password"
+              textContentType="password"
+              returnKeyType="go"
+              onSubmitEditing={handleLogin}
+            />
+
             <Pressable
-              onPress={() => comingSoon("Opret konto")}
+              onPress={() => comingSoon("Nulstil adgangskode")}
               accessibilityRole="button"
               hitSlop={8}
+              style={({ pressed }) => [styles.forgot, pressed && styles.pressed]}
             >
-              <Text style={styles.signupLink}>Opret konto</Text>
+              <Text style={styles.forgotText}>Glemt adgangskode?</Text>
             </Pressable>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+
+            {error && (
+              <Text style={styles.error} accessibilityLiveRegion="polite">
+                {error}
+              </Text>
+            )}
+
+            <Pressable
+              onPress={handleLogin}
+              disabled={submitting}
+              accessibilityRole="button"
+              aria-busy={submitting}
+              style={({ pressed }) => [
+                styles.primary,
+                (pressed || submitting) && styles.pressed,
+              ]}
+            >
+              {submitting ? (
+                <ActivityIndicator color={colors.white} />
+              ) : (
+                <Text style={styles.primaryText}>Log ind</Text>
+              )}
+            </Pressable>
+
+            <View style={styles.signup}>
+              <Text style={styles.signupText}>Har du ikke en konto? </Text>
+              <Pressable
+                // Opened on top of this screen, so back (gesture or "Log ind") returns here.
+                onPress={() => sheet.leave(() => router.push("/opret-konto"))}
+                accessibilityRole="button"
+                hitSlop={8}
+              >
+                <Text style={styles.signupLink}>Opret konto</Text>
+              </Pressable>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </Animated.View>
     </AuthBackground>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: {
+    flex: 1,
+  },
   sheet: {
     flex: 1,
     borderTopLeftRadius: 28,

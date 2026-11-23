@@ -7,6 +7,30 @@ public class LoginRequest
     public string Password { get; set; } = "";
 }
 
+// What the app sends to POST /auth/register.
+public class RegisterRequest
+{
+    public string FullName { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Password { get; set; } = "";
+}
+
+// How creating an account went. The controller turns it into a status code.
+public enum RegisterStatus
+{
+    SignedIn,      // created and logged in right away
+    ConfirmEmail,  // created, but the user must click the link in the mail first
+    EmailTaken,    // another account already uses the e-mail
+    WeakPassword,  // Supabase thinks the password is too easy to guess
+    Invalid,       // something else is wrong, e.g. an invalid e-mail
+}
+
+public class RegisterResult
+{
+    public RegisterStatus Status { get; set; }
+    public SupabaseSession? Session { get; set; }   // only when SignedIn
+}
+
 // What the app sends to POST /auth/refresh.
 public class RefreshRequest
 {

@@ -28,6 +28,12 @@ type AuthContextValue = {
   user: Session["user"] | null;
   /** Throws ApiError (401 = wrong email/password) or NetworkError. */
   signIn: (email: string, password: string) => Promise<void>;
+  /**
+   * Creates an account. "signedIn" = logged in right away. "confirmEmail" =
+   * created, but the user must click the link Supabase mailed them, then log in.
+   * Throws ApiError (409 = e-mail already used, 422 = weak password).
+   */
+  signUp: (fullName: string, email: string, password: string) => Promise<"signedIn" | "confirmEmail">;
   signOut: () => Promise<void>;
   /**
    * Calls a backend endpoint that needs a logged in user. Sends the access
@@ -133,6 +139,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           body: { email, password },
         });
         applySession(await saveSession(result));
+      },
+      signUp: async (fullName, email, password) => {
+        // 200 sends a session (like logging in); 202 sends { confirmationRequired: true }.
+        const result = await apiRequest<Session | { confirmationRequired: true }>(
+          "/auth/register",
+          { method: "POST", body: { fullName, email, password } },
+        );
+        if (!("accessToken" in result)) return "confirmEmail";
+        applySession(await saveSession(result));
+        return "signedIn";
       },
       signOut: async () => {
         await clearSession();
