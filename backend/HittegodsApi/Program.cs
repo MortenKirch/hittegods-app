@@ -48,6 +48,7 @@ void ConfigureSupabaseAdminHttp(HttpClient client)
     client.DefaultRequestHeaders.Add("apikey", secretKey);
 }
 builder.Services.AddHttpClient<OrganizationService>(ConfigureSupabaseAdminHttp);
+builder.Services.AddHttpClient<MessageService>(ConfigureSupabaseAdminHttp);
 // The same, by name: ItemService asks for it only when listing an organization's items.
 builder.Services.AddHttpClient("SupabaseAdmin", ConfigureSupabaseAdminHttp);
 

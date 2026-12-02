@@ -20,10 +20,11 @@ import {
   Text,
   View,
 } from "react-native";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SuccessDialog } from "@/components/create-item/success-dialog";
+import { ContactSheet } from "@/components/items/contact-sheet";
 import { MapPreview } from "@/components/items/map-preview";
 import { StatusBadge } from "@/components/items/status-badge";
 import { colors, fonts } from "@/constants/theme";
@@ -62,6 +63,8 @@ export default function ItemDetailsScreen() {
   const { getItem } = useItems();
   const insets = useSafeAreaInsets();
   const item = getItem(id);
+  // The "Er det din genstand?" / "Har du fundet den?" sheet.
+  const [contactOpen, setContactOpen] = useState(false);
 
   const header = (
     <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
@@ -162,8 +165,7 @@ export default function ItemDetailsScreen() {
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
         <Pressable
-          // TODO: start a conversation once messaging exists.
-          onPress={() => router.navigate("/beskeder")}
+          onPress={() => setContactOpen(true)}
           accessibilityRole="button"
           style={({ pressed }) => [styles.cta, pressed && styles.pressed]}
         >
@@ -177,6 +179,7 @@ export default function ItemDetailsScreen() {
       </View>
 
       <SuccessDialog visible={created === "1"} onClose={closeSuccess} />
+      <ContactSheet item={item} visible={contactOpen} onClose={() => setContactOpen(false)} />
     </View>
   );
 }

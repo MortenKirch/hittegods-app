@@ -74,6 +74,7 @@ function RootStack() {
         <Stack.Screen name="filtre" />
         <Stack.Screen name="organisationer" />
         <Stack.Screen name="organisation/[id]" />
+        <Stack.Screen name="besked/[id]" />
       </Stack.Protected>
       {/* Logged in: the front page. */}
       <Stack.Protected guard={!isSignedIn} redirectTo="/">
