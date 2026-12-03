@@ -1,11 +1,25 @@
 import type { ItemStatus } from "@/lib/items-api";
 
+/**
+ * Where the item is in its life: "active", "resolved" (marked as resolved) or
+ * "archived" (removed). Anything but "active" means the conversation has ended.
+ */
+export type ItemLifecycle = "active" | "resolved" | "archived";
+
+/** The text shown when a conversation has ended, or null while it's going on. */
+export function endedText(status: ItemLifecycle) {
+  if (status === "resolved") return "Opslaget er markeret som løst";
+  if (status === "archived") return "Opslaget er fjernet";
+  return null;
+}
+
 /** One conversation in the inbox, as GET /conversations sends it. */
 export type ConversationSummary = {
   id: string;
   itemId: string;
   itemTitle: string;
   itemType: "lost" | "found" | "";
+  itemStatus: ItemLifecycle;
   /** True: the item is mine, the other person wrote to me. */
   iOwnItem: boolean;
   otherName: string;
@@ -33,6 +47,7 @@ export type ConversationDetail = {
   itemId: string;
   itemTitle: string;
   itemType: "lost" | "found" | "";
+  itemStatus: ItemLifecycle;
   otherName: string;
   messages: ChatMessage[];
 };
@@ -73,4 +88,16 @@ export function avatarColor(name: string) {
   let sum = 0;
   for (const char of name) sum += char.charCodeAt(0);
   return AVATAR_COLORS[sum % AVATAR_COLORS.length];
+}
+
+/** "Lige nu", "5 min. siden", "3 timer siden", "2 dage siden" (notifications). */
+export function timeAgo(iso: string | null) {
+  if (!iso) return "";
+  const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return "Lige nu";
+  if (minutes < 60) return `${minutes} min. siden`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} ${hours === 1 ? "time" : "timer"} siden`;
+  const days = Math.floor(hours / 24);
+  return `${days} ${days === 1 ? "dag" : "dage"} siden`;
 }

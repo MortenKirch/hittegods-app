@@ -5,26 +5,34 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { NotificationsSheet } from "@/components/layout/notifications-sheet";
 import { OrganizationAvatar } from "@/components/layout/organization-avatar";
 import { OrganizationSwitcher } from "@/components/layout/organization-switcher";
 import { colors, fonts } from "@/constants/theme";
+import { useConversationsContext } from "@/context/conversations";
+import { useNotifications } from "@/context/notifications";
 import { NETWORK, useOrganization } from "@/context/organization";
 import { useBrand } from "@/hooks/use-brand";
 import { textColorOn } from "@/lib/colors";
 
-type Props = {
-  hasNotifications?: boolean;
-  onPressNotifications?: () => void;
-};
-
-export function AppHeader({
-  hasNotifications = true,
-  onPressNotifications,
-}: Props) {
+export function AppHeader() {
   const insets = useSafeAreaInsets();
   const { current } = useOrganization();
   const brand = useBrand();
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  // The dot on the bell: there are unread messages.
+  const { unreadConversations, refresh } = useConversationsContext();
+  const { notifications, refresh: refreshNotifications } = useNotifications();
+  // The dot on the bell: unread messages, or a saved notification not seen yet.
+  const hasNotifications = unreadConversations.length > 0 || notifications.length > 0;
+
+  const openNotifications = () => {
+    // Get the newest before showing them.
+    refresh();
+    refreshNotifications();
+    setNotificationsOpen(true);
+  };
   const isNetwork = current.id === NETWORK.id;
 
   return (
@@ -75,7 +83,7 @@ export function AppHeader({
       </View>
 
       <Pressable
-        onPress={onPressNotifications}
+        onPress={openNotifications}
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel="Notifikationer"
@@ -101,6 +109,10 @@ export function AppHeader({
         <ChevronDown size={20} color={brand.onHeader} strokeWidth={2.25} />
       </Pressable>
 
+      <NotificationsSheet
+        visible={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+      />
       <OrganizationSwitcher
         visible={switcherOpen}
         onClose={() => setSwitcherOpen(false)}

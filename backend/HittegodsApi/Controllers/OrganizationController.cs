@@ -48,7 +48,7 @@ public class OrganizationController(OrganizationService organizations, ItemServi
     {
         if (await CheckCanManageItem(organizationId, itemId) is { } problem) return problem;
 
-        await items.ResolveItemAsync(itemId);
+        await items.ResolveItemAsync(itemId, UserId);
 
         // NoContent = status 204: done, and there is nothing to send back.
         return NoContent();
@@ -61,7 +61,7 @@ public class OrganizationController(OrganizationService organizations, ItemServi
     {
         if (await CheckCanManageItem(organizationId, itemId) is { } problem) return problem;
 
-        await items.DeleteItemAsync(itemId);
+        await items.DeleteItemAsync(itemId, UserId);
 
         // NoContent = status 204: deleted, and there is nothing to send back.
         return NoContent();

@@ -2,34 +2,24 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "@/context/auth";
-import type { ChatMessage, ConversationDetail, ConversationSummary } from "@/lib/messages-api";
+import { useConversationsContext } from "@/context/conversations";
+import type { ChatMessage, ConversationDetail } from "@/lib/messages-api";
 
 /** How often an open conversation checks for new messages (ms). */
 const POLL_MS = 4000;
 
 /**
- * The inbox. Fetched again every time the screen is shown, so it's up to date
- * after reading or writing in a conversation.
+ * The inbox. The list is shared with the bell in the header (see
+ * context/conversations.tsx), and fetched again every time the screen is
+ * shown, so it's up to date after reading or writing in a conversation.
  */
 export function useConversations() {
-  const { authRequest } = useAuth();
-  const [conversations, setConversations] = useState<ConversationSummary[] | null>(null);
-  const [error, setError] = useState(false);
+  const { conversations, error, refresh } = useConversationsContext();
 
   useFocusEffect(
     useCallback(() => {
-      let current = true;
-      authRequest<ConversationSummary[]>("/conversations")
-        .then((result) => {
-          if (!current) return;
-          setConversations(result);
-          setError(false);
-        })
-        .catch(() => current && setError(true));
-      return () => {
-        current = false;
-      };
-    }, [authRequest]),
+      refresh();
+    }, [refresh]),
   );
 
   return { conversations, loading: conversations === null && !error, error };
@@ -41,6 +31,8 @@ export function useConversations() {
  */
 export function useConversation(id: string) {
   const { authRequest } = useAuth();
+  // To update the inbox and the bell's dot once the messages are read.
+  const { refresh: refreshInbox } = useConversationsContext();
   const [conversation, setConversation] = useState<ConversationDetail | null>(null);
   const [error, setError] = useState(false);
 
@@ -55,7 +47,11 @@ export function useConversation(id: string) {
           setError(false);
           // Anything new from the other person is now seen.
           const unread = result.messages.some((m) => !m.fromMe && m.readAt === null);
-          if (unread) authRequest(`/conversations/${id}/read`, { method: "POST" }).catch(() => {});
+          if (unread) {
+            authRequest(`/conversations/${id}/read`, { method: "POST" })
+              .then(refreshInbox)
+              .catch(() => {});
+          }
         })
         .catch(() => current && setError(true));
 
@@ -66,7 +62,7 @@ export function useConversation(id: string) {
       current = false;
       clearInterval(timer);
     };
-  }, [authRequest, id]);
+  }, [authRequest, id, refreshInbox]);
 
   /** Sends a message and shows it right away. Throws if it couldn't be sent. */
   const send = useCallback(

@@ -7,6 +7,7 @@ public class ConversationSummary
     public Guid ItemId { get; set; }
     public string ItemTitle { get; set; } = "";
     public string ItemType { get; set; } = "";     // "lost" or "found"
+    public string ItemStatus { get; set; } = "";   // "active", or "resolved"/"archived" = the conversation has ended
     public bool IOwnItem { get; set; }             // true = the item is mine, the other person wrote to me
     public string OtherName { get; set; } = "";    // the person I'm talking to
     public string? LastBody { get; set; }          // the newest message, or null if none yet
@@ -22,6 +23,7 @@ public class ConversationDetail
     public Guid ItemId { get; set; }
     public string ItemTitle { get; set; } = "";
     public string ItemType { get; set; } = "";
+    public string ItemStatus { get; set; } = "";   // "active", or "resolved"/"archived" = ended
     public string OtherName { get; set; } = "";
     public List<ChatMessage> Messages { get; set; } = [];
 }

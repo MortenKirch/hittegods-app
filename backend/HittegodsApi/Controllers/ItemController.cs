@@ -67,7 +67,7 @@ public class ItemController(ItemService items) : ControllerBase
     public async Task<IActionResult> ResolveMyItem(Guid itemId)
     {
         if (!await items.IsOwnItemAsync(itemId, UserId)) return NotYourItem();
-        await items.ResolveItemAsync(itemId);
+        await items.ResolveItemAsync(itemId, UserId);
 
         // NoContent = status 204: done, and there is nothing to send back.
         return NoContent();
@@ -78,7 +78,7 @@ public class ItemController(ItemService items) : ControllerBase
     public async Task<IActionResult> DeleteMyItem(Guid itemId)
     {
         if (!await items.IsOwnItemAsync(itemId, UserId)) return NotYourItem();
-        await items.DeleteItemAsync(itemId);
+        await items.DeleteItemAsync(itemId, UserId);
 
         // NoContent = status 204: deleted, and there is nothing to send back.
         return NoContent();

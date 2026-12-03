@@ -15,7 +15,9 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { AuthProvider, useAuth } from "@/context/auth";
+import { ConversationsProvider } from "@/context/conversations";
 import { ItemFiltersProvider } from "@/context/item-filters";
+import { NotificationsProvider } from "@/context/notifications";
 import { ItemsProvider } from "@/context/items";
 import { OrganizationProvider } from "@/context/organization";
 
@@ -38,8 +40,12 @@ export default function RootLayout() {
       <OrganizationProvider>
         <ItemsProvider>
           <ItemFiltersProvider>
-            <StatusBar style="light" />
-            <RootStack />
+            <ConversationsProvider>
+              <NotificationsProvider>
+                <StatusBar style="light" />
+                <RootStack />
+              </NotificationsProvider>
+            </ConversationsProvider>
           </ItemFiltersProvider>
         </ItemsProvider>
       </OrganizationProvider>

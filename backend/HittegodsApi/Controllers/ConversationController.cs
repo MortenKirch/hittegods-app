@@ -36,6 +36,7 @@ public class ConversationController(MessageService messages) : ControllerBase
             MessageService.StartResult.Started => Ok(new { id = conversationId }),
             MessageService.StartResult.OwnItem => BadRequest(new { message = "Det er dit eget opslag" }),
             MessageService.StartResult.NoOwner => BadRequest(new { message = "Opslaget har ingen ejer, man kan skrive til" }),
+            MessageService.StartResult.Ended => BadRequest(new { message = "Opslaget er afsluttet" }),
             _ => NotFound(new { message = "Opslaget findes ikke" }),
         };
     }
@@ -59,7 +60,12 @@ public class ConversationController(MessageService messages) : ControllerBase
         if (body.Length == 0) return BadRequest(new { message = "Skriv en besked" });
         if (body.Length > 2000) return BadRequest(new { message = "Beskeden er for lang (højst 2000 tegn)" });
 
-        if (await messages.GetIfParticipantAsync(conversationId, UserId) is null) return NotFoundConversation();
+        var conversation = await messages.GetIfParticipantAsync(conversationId, UserId);
+        if (conversation is null) return NotFoundConversation();
+
+        // The item is resolved or removed: the conversation is over.
+        if (await messages.HasEndedAsync(conversation))
+            return BadRequest(new { message = "Samtalen er afsluttet" });
 
         return Ok(await messages.SendMessageAsync(conversationId, UserId, body));
     }

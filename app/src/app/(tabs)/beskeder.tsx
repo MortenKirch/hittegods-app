@@ -80,7 +80,9 @@ function ConversationRow({
   first: boolean;
   last: boolean;
 }) {
-  const typeLabel = c.itemType === "found" ? "Fundet" : "Tabt";
+  // An ended conversation (the item is resolved or removed) says so instead.
+  const ended = c.itemStatus !== "active";
+  const typeLabel = ended ? "Afsluttet" : c.itemType === "found" ? "Fundet" : "Tabt";
   const preview = c.lastBody ? `${c.lastFromMe ? "Dig: " : ""}${c.lastBody}` : "Ingen beskeder endnu";
 
   return (
@@ -107,7 +109,7 @@ function ConversationRow({
           </Text>
           <Text style={styles.date}>{listDate(c.lastMessageAt)}</Text>
         </View>
-        <Text style={styles.item} numberOfLines={1}>
+        <Text style={[styles.item, ended && styles.itemEnded]} numberOfLines={1}>
           {typeLabel} · {c.itemTitle}
         </Text>
         <View style={styles.rowBottom}>
@@ -225,6 +227,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sansSemiBold,
     fontSize: 12,
     color: colors.copper,
+  },
+  itemEnded: {
+    color: colors.textMuted,
   },
   rowBottom: {
     flexDirection: "row",

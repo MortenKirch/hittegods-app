@@ -52,6 +52,10 @@ builder.Services.AddHttpClient<MessageService>(ConfigureSupabaseAdminHttp);
 // The same, by name: ItemService asks for it only when listing an organization's items.
 builder.Services.AddHttpClient("SupabaseAdmin", ConfigureSupabaseAdminHttp);
 
+// Gemte notifikationer. Laver selv sin secret-key-klient, når den skal bruge den
+// (via "SupabaseAdmin" ovenfor), så ItemService virker, selvom nøglen mangler.
+builder.Services.AddScoped<NotificationService>();
+
 // Tjekker access tokens fra appen ("Authorization: Bearer <token>").
 // Et token er gyldigt, når det er signeret af Supabase, ikke er udløbet,
 // og er udstedt til en logget ind bruger ("authenticated").

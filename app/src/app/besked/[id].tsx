@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ArrowLeft, Camera, Check, CheckCheck, ChevronRight, ShieldCheck } from "lucide-react-native";
+import { ArrowLeft, Check, CircleCheck, CheckCheck, ChevronRight, ShieldCheck } from "lucide-react-native";
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -23,6 +23,7 @@ import { ApiError } from "@/lib/api";
 import {
   avatarColor,
   dayLabel,
+  endedText,
   messageTime,
   sameDay,
   toStatus,
@@ -75,6 +76,9 @@ export default function ConversationScreen() {
   }
 
   const messages = conversation.messages;
+  // "Opslaget er markeret som løst" / "Opslaget er fjernet" once the item isn't
+  // active any more; then the conversation has ended and can't be written in.
+  const ended = endedText(conversation.itemStatus);
 
   return (
     <KeyboardAvoidingView
@@ -104,15 +108,22 @@ export default function ConversationScreen() {
       {/* The item the conversation is about. */}
       <Pressable
         onPress={() => router.push({ pathname: "/genstand/[id]", params: { id: conversation.itemId } })}
-        accessibilityRole="button"
+        disabled={!!ended}
+        accessibilityRole={ended ? undefined : "button"}
         style={({ pressed }) => [styles.itemBar, pressed && styles.pressed]}
       >
         <StatusBadge status={toStatus(conversation.itemType)} />
         <Text style={styles.itemTitle} numberOfLines={1}>
           {conversation.itemTitle}
         </Text>
-        <Text style={styles.seeItem}>Se opslag</Text>
-        <ChevronRight size={16} color={colors.brown} strokeWidth={2} />
+        {ended ? (
+          <Text style={styles.endedTag}>Afsluttet</Text>
+        ) : (
+          <>
+            <Text style={styles.seeItem}>Se opslag</Text>
+            <ChevronRight size={16} color={colors.brown} strokeWidth={2} />
+          </>
+        )}
       </Pressable>
 
       <View style={styles.privacy}>
@@ -138,48 +149,60 @@ export default function ConversationScreen() {
           </>
         )}
         ListEmptyComponent={
-          <Text style={[styles.muted, styles.emptyChat]}>
-            Skriv den første besked til {conversation.otherName}.
-          </Text>
+          ended ? undefined : (
+            <Text style={[styles.muted, styles.emptyChat]}>
+              Skriv den første besked til {conversation.otherName}.
+            </Text>
+          )
+        }
+        ListFooterComponent={
+          ended ? (
+            <View style={styles.endedNote}>
+              <CircleCheck size={16} color={colors.green} strokeWidth={2} />
+              <Text style={styles.endedNoteText}>
+                {ended} · Samtalen er afsluttet
+              </Text>
+            </View>
+          ) : undefined
         }
       />
 
-      <View style={[styles.composer, { paddingBottom: insets.bottom + 12 }]}>
-        <Pressable
-          onPress={() => Alert.alert("Kommer snart", "Billeder i beskeder er ikke klar endnu.")}
-          accessibilityRole="button"
-          accessibilityLabel="Send et billede"
-          style={({ pressed }) => [styles.cameraButton, pressed && styles.pressed]}
-        >
-          <Camera size={22} color={colors.brown} strokeWidth={1.75} />
-        </Pressable>
-        <TextInput
-          style={styles.input}
-          value={text}
-          onChangeText={setText}
-          placeholder="Skriv en besked…"
-          placeholderTextColor={colors.textMuted}
-          multiline
-          maxLength={2000}
-        />
-        <Pressable
-          onPress={submit}
-          disabled={!text.trim() || sending}
-          accessibilityRole="button"
-          accessibilityLabel="Send"
-          style={({ pressed }) => [
-            styles.sendButton,
-            (!text.trim() || sending) && styles.sendDisabled,
-            pressed && styles.pressed,
-          ]}
-        >
-          {sending ? (
-            <ActivityIndicator color={colors.ink} />
-          ) : (
-            <ChevronRight size={24} color={colors.ink} strokeWidth={2.25} />
-          )}
-        </Pressable>
-      </View>
+      {ended ? (
+        <View style={[styles.endedBar, { paddingBottom: insets.bottom + 16 }]}>
+          <Text style={styles.endedBarText}>
+            Samtalen er afsluttet, så du kan ikke skrive flere beskeder.
+          </Text>
+        </View>
+      ) : (
+        <View style={[styles.composer, { paddingBottom: insets.bottom + 12 }]}>
+          <TextInput
+            style={styles.input}
+            value={text}
+            onChangeText={setText}
+            placeholder="Skriv en besked…"
+            placeholderTextColor={colors.textMuted}
+            multiline
+            maxLength={2000}
+          />
+          <Pressable
+            onPress={submit}
+            disabled={!text.trim() || sending}
+            accessibilityRole="button"
+            accessibilityLabel="Send"
+            style={({ pressed }) => [
+              styles.sendButton,
+              (!text.trim() || sending) && styles.sendDisabled,
+              pressed && styles.pressed,
+            ]}
+          >
+            {sending ? (
+              <ActivityIndicator color={colors.ink} />
+            ) : (
+              <ChevronRight size={24} color={colors.ink} strokeWidth={2.25} />
+            )}
+          </Pressable>
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -262,6 +285,45 @@ const styles = StyleSheet.create({
     fontFamily: fonts.serifBold,
     fontSize: 15,
     color: colors.ink,
+  },
+  endedTag: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    overflow: "hidden",
+    backgroundColor: colors.chip,
+    fontFamily: fonts.sansBold,
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  endedNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "center",
+    gap: 8,
+    marginTop: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "#E3EEE0",
+  },
+  endedNoteText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 12,
+    color: colors.green,
+  },
+  endedBar: {
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.cream,
+  },
+  endedBarText: {
+    textAlign: "center",
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.textMuted,
   },
   seeItem: {
     fontFamily: fonts.sansBold,
@@ -351,14 +413,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
     backgroundColor: colors.cream,
-  },
-  cameraButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.chip,
   },
   input: {
     flex: 1,

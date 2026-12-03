@@ -46,6 +46,7 @@ public class MessageService(HttpClient http)
                     ItemId = c.ItemId,
                     ItemTitle = item?.Title ?? "Slettet opslag",
                     ItemType = item?.Type ?? "",
+                    ItemStatus = item?.Status ?? "archived",
                     IOwnItem = c.OwnerId == userId,
                     OtherName = names.GetValueOrDefault(OtherPerson(c, userId)) ?? "Ukendt bruger",
                     LastBody = last?.Body,
@@ -60,7 +61,7 @@ public class MessageService(HttpClient http)
 
     // --- Starte en samtale -------------------------------------------------------
 
-    public enum StartResult { Started, NotFound, OwnItem, NoOwner }
+    public enum StartResult { Started, NotFound, OwnItem, NoOwner, Ended }
 
     // Starts a conversation about an item with its owner, or returns the one the
     // user already has about it (so writing twice doesn't make two chats).
@@ -69,9 +70,10 @@ public class MessageService(HttpClient http)
         // Only items the user is allowed to see: public ones, or ones created in
         // an organization the user is a member of.
         var items = await GetAsync<List<JsonElement>>(
-            $"rest/v1/items?id=eq.{itemId}&select=user_id,is_public,created_in_organization_id");
+            $"rest/v1/items?id=eq.{itemId}&select=user_id,is_public,created_in_organization_id,status");
         if (items.Count == 0) return (StartResult.NotFound, Guid.Empty);
         var row = items[0];
+        if (row.GetProperty("status").GetString() != "active") return (StartResult.Ended, Guid.Empty);
 
         if (!row.GetProperty("is_public").GetBoolean())
         {
@@ -125,9 +127,18 @@ public class MessageService(HttpClient http)
             ItemId = conversation.ItemId,
             ItemTitle = item?.Title ?? "Slettet opslag",
             ItemType = item?.Type ?? "",
+            ItemStatus = item?.Status ?? "archived",
             OtherName = names.GetValueOrDefault(other) ?? "Ukendt bruger",
             Messages = messages.Select(m => ToChatMessage(m, userId)).ToList(),
         };
+    }
+
+    // Has the conversation ended? Yes when its item is no longer active:
+    // resolved, removed ("archived") or deleted.
+    public async Task<bool> HasEndedAsync(ConversationRow conversation)
+    {
+        var items = await GetItemsAsync([conversation.ItemId]);
+        return !items.TryGetValue(conversation.ItemId, out var item) || item.Status != "active";
     }
 
     // Saves a message and moves the conversation to the top of both inboxes.
@@ -172,7 +183,7 @@ public class MessageService(HttpClient http)
     private async Task<Dictionary<Guid, ItemInfo>> GetItemsAsync(IEnumerable<Guid> itemIds)
     {
         var ids = string.Join(",", itemIds.Distinct());
-        var rows = await GetAsync<List<ItemInfo>>($"rest/v1/items?id=in.({ids})&select=id,title,type");
+        var rows = await GetAsync<List<ItemInfo>>($"rest/v1/items?id=in.({ids})&select=id,title,type,status");
         return rows.ToDictionary(i => i.Id);
     }
 
@@ -215,6 +226,7 @@ public class MessageService(HttpClient http)
         public Guid Id { get; set; }
         public string Title { get; set; } = "";
         public string Type { get; set; } = "";
+        public string Status { get; set; } = "";
     }
 
     private class UserName

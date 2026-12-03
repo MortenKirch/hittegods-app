@@ -7,7 +7,11 @@ namespace HittegodsApi.Services;
 
 // http = the normal client (publishable key + the user's token).
 // httpClients = used to get the "SupabaseAdmin" client (secret key) when needed.
-public class ItemService(HttpClient http, IHttpClientFactory httpClients)
+public class ItemService(
+    HttpClient http,
+    IHttpClientFactory httpClients,
+    NotificationService notifications,
+    ILogger<ItemService> logger)
 {
     // Supabase svarer med snake_case (category_name), C# bruger CategoryName
     private static readonly JsonSerializerOptions SnakeCase =
@@ -216,19 +220,57 @@ public class ItemService(HttpClient http, IHttpClientFactory httpClients)
 
     // Marks the item as resolved (e.g. handed back). It then disappears from
     // the lists, which only show active items.
-    public async Task ResolveItemAsync(Guid itemId)
+    // actorId = the user doing it (the owner, or an organization's admin). They
+    // don't get a notification about what they did themselves.
+    public async Task ResolveItemAsync(Guid itemId, Guid actorId)
     {
         var client = httpClients.CreateClient("SupabaseAdmin");
+        var people = await GetPeopleAsync(client, itemId);
+
         using var response = await client.PatchAsJsonAsync(
             $"rest/v1/items?id=eq.{itemId}",
             new { status = "resolved", status_changed_at = DateTimeOffset.UtcNow });
         await ThrowIfFailed(response, "Markering som løst");
+
+        await NotifyAsync(people, actorId, itemId, "item_resolved",
+            ownerTitle: "Din genstand er markeret som løst",
+            ownerBody: "Din sag er afsluttet og vises ikke længere i søgeresultater.",
+            otherTitle: "Et opslag er markeret som løst",
+            otherBody: $"\"{people.Title}\", som du har skrevet om, er markeret som løst.");
+    }
+
+    // "Slet opslag". If people have written about the item, it is not really
+    // deleted but "archived": it disappears from every list (they only show
+    // active items), but the conversations stay, so they can show that they
+    // have ended. Without conversations, it is deleted for good.
+    public async Task DeleteItemAsync(Guid itemId, Guid actorId)
+    {
+        var client = httpClients.CreateClient("SupabaseAdmin");
+        // Read before deleting: afterwards the item may be gone.
+        var people = await GetPeopleAsync(client, itemId);
+
+        if (people.ConversationIds.Count > 0)
+        {
+            using var archived = await client.PatchAsJsonAsync(
+                $"rest/v1/items?id=eq.{itemId}",
+                new { status = "archived", status_changed_at = DateTimeOffset.UtcNow });
+            await ThrowIfFailed(archived, "Fjernelse af opslaget");
+        }
+        else
+        {
+            await DeleteForGoodAsync(client, itemId);
+        }
+
+        await NotifyAsync(people, actorId, itemId, "item_deleted",
+            ownerTitle: "Dit opslag er fjernet",
+            ownerBody: $"\"{people.Title}\" er fjernet af en administrator.",
+            otherTitle: "Et opslag er fjernet",
+            otherBody: $"\"{people.Title}\", som du har skrevet om, er fjernet. Samtalen er afsluttet.");
     }
 
     // Deletes the item, its pictures in storage and their rows in item_images.
-    public async Task DeleteItemAsync(Guid itemId)
+    private async Task DeleteForGoodAsync(HttpClient client, Guid itemId)
     {
-        var client = httpClients.CreateClient("SupabaseAdmin");
 
         // 1. The pictures' paths in storage, e.g. "<user id>/<item id>/<id>.jpg".
         using var imagesResponse = await client.GetAsync($"rest/v1/item_images?item_id=eq.{itemId}&select=file_path");
@@ -251,6 +293,53 @@ public class ItemService(HttpClient http, IHttpClientFactory httpClients)
         await ThrowIfFailed(imageRows, "Sletning af billedrækker");
         using var itemRow = await client.DeleteAsync($"rest/v1/items?id=eq.{itemId}");
         await ThrowIfFailed(itemRow, "Sletning af opslaget");
+    }
+
+    // --- Notifications when an item is resolved or deleted ----------------------
+
+    // The people who should hear about something happening to an item.
+    private record ItemPeople(string Title, Guid? OwnerId, List<Guid> ChatPeople, List<Guid> ConversationIds);
+
+    // The item's title and owner, and everyone in conversations about it.
+    private async Task<ItemPeople> GetPeopleAsync(HttpClient client, Guid itemId)
+    {
+        using var itemResponse = await client.GetAsync($"rest/v1/items?id=eq.{itemId}&select=title,user_id");
+        await ThrowIfFailed(itemResponse, "Hentning af opslaget");
+        var item = (await itemResponse.Content.ReadFromJsonAsync<List<JsonElement>>())?.FirstOrDefault();
+        var title = item?.GetProperty("title").GetString() ?? "Et opslag";
+        var ownerText = item?.GetProperty("user_id").GetString();
+
+        using var chatResponse = await client.GetAsync(
+            $"rest/v1/conversations?item_id=eq.{itemId}&select=id,owner_id,starter_id");
+        await ThrowIfFailed(chatResponse, "Hentning af samtaler");
+        var chats = await chatResponse.Content.ReadFromJsonAsync<List<ConversationRow>>(SnakeCase) ?? [];
+
+        return new ItemPeople(
+            title,
+            ownerText is null ? null : Guid.Parse(ownerText),
+            chats.SelectMany(c => new[] { c.OwnerId, c.StarterId }).Distinct().ToList(),
+            chats.Select(c => c.Id).ToList());
+    }
+
+    // The owner gets one text, the others in conversations about the item another.
+    // Nobody gets a notification about what they did themselves. A notification
+    // that can't be saved doesn't undo the change: it's only written to the log.
+    private async Task NotifyAsync(
+        ItemPeople people, Guid actorId, Guid itemId, string type,
+        string ownerTitle, string ownerBody, string otherTitle, string otherBody)
+    {
+        try
+        {
+            if (people.OwnerId is { } owner && owner != actorId)
+                await notifications.CreateAsync([owner], type, ownerTitle, ownerBody, itemId);
+
+            var others = people.ChatPeople.Where(id => id != actorId && id != people.OwnerId);
+            await notifications.CreateAsync(others, type, otherTitle, otherBody, itemId);
+        }
+        catch (Exception e)
+        {
+            logger.LogWarning(e, "Notifikationer om opslag {ItemId} kunne ikke gemmes", itemId);
+        }
     }
 
     // Is the user a member of the organization (any role)? Asked with the secret
