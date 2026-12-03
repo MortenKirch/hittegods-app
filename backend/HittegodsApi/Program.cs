@@ -56,6 +56,9 @@ builder.Services.AddHttpClient("SupabaseAdmin", ConfigureSupabaseAdminHttp);
 // (via "SupabaseAdmin" ovenfor), så ItemService virker, selvom nøglen mangler.
 builder.Services.AddScoped<NotificationService>();
 
+// "Slet konto". Laver også selv sin secret-key-klient, når en konto slettes.
+builder.Services.AddScoped<AccountService>();
+
 // Tjekker access tokens fra appen ("Authorization: Bearer <token>").
 // Et token er gyldigt, når det er signeret af Supabase, ikke er udløbet,
 // og er udstedt til en logget ind bruger ("authenticated").

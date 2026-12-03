@@ -19,6 +19,7 @@ import { EditProfileSheet } from "@/components/profile/edit-profile-sheet";
 import { initials } from "@/lib/utils";
 import { colors, fonts } from "@/constants/theme";
 import { useAuth } from "@/context/auth";
+import { ApiError } from "@/lib/api";
 import { NETWORK, useOrganization } from "@/context/organization";
 import type { Item } from "@/lib/items-api";
 import { useItemList } from "@/hooks/use-item-list";
@@ -36,7 +37,7 @@ function goBack() {
 
 export default function AccountScreen() {
   const insets = useSafeAreaInsets();
-  const { user, signOut } = useAuth();
+  const { user, signOut, authRequest } = useAuth();
   // The organizations the user is a member of (the first one is the whole network).
   const memberships = useOrganization().organizations.filter(
     (o) => o.id !== NETWORK.id,
@@ -46,6 +47,7 @@ export default function AccountScreen() {
   const myItems = useItemList({ mine: true }, 5);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const email = user?.email ?? "";
 
@@ -65,6 +67,33 @@ export default function AccountScreen() {
       { text: "Annuller", style: "cancel" },
       { text: "Log ud", style: "destructive", onPress: signOut },
     ]);
+
+  // "Slet konto": asks first, because it can't be undone. Afterwards the user
+  // is logged out and lands on Velkommen.
+  const deleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await authRequest("/me", { method: "DELETE" });
+      await signOut();
+    } catch (e) {
+      setDeleting(false);
+      Alert.alert(
+        "Kontoen blev ikke slettet",
+        // 409: the user is the only owner of an organization (the server says which).
+        e instanceof ApiError && e.status === 409 ? e.message : "Prøv igen om lidt.",
+      );
+    }
+  };
+
+  const confirmDeleteAccount = () =>
+    Alert.alert(
+      "Slet konto",
+      "Din konto, dine opslag og dine beskeder bliver slettet for altid. Det kan ikke fortrydes.",
+      [
+        { text: "Annuller", style: "cancel" },
+        { text: "Slet konto", style: "destructive", onPress: deleteAccount },
+      ],
+    );
 
   return (
     <View style={styles.screen}>
@@ -240,12 +269,18 @@ export default function AccountScreen() {
           </Pressable>
 
           <Pressable
-            onPress={() => comingSoon("Slet konto")}
+            onPress={confirmDeleteAccount}
+            disabled={deleting}
             accessibilityRole="button"
+            aria-busy={deleting}
             hitSlop={10}
             style={({ pressed }) => [styles.delete, pressed && styles.pressed]}
           >
-            <Text style={styles.deleteText}>Slet konto</Text>
+            {deleting ? (
+              <ActivityIndicator color={colors.copper} />
+            ) : (
+              <Text style={styles.deleteText}>Slet konto</Text>
+            )}
           </Pressable>
         </ScrollView>
       )}

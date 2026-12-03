@@ -10,7 +10,7 @@ namespace HittegodsApi.Controllers;
 [ApiController]
 [Route("me")]  // Every endpoint in this controller starts with /me
 [Authorize]    // Every endpoint needs a valid access token, otherwise 401
-public class UserController(UserService users, AuthService auth) : ControllerBase
+public class UserController(UserService users, AuthService auth, AccountService account) : ControllerBase
 {
     // The logged-in user's id. Read from the verified token (the "sub" claim),
     // so a user can never ask for someone else's data.
@@ -67,5 +67,22 @@ public class UserController(UserService users, AuthService auth) : ControllerBas
 
         // Ok = status 200: saved. The updated profile is sent back as JSON.
         return Ok(profile);
+    }
+
+    // DELETE /me: deletes the account and everything that is the user's:
+    // their own items, conversations, memberships, profile and login.
+    [HttpDelete]
+    public async Task<IActionResult> DeleteAccount()
+    {
+        // Conflict = status 409: not possible right now, because the user is
+        // the only owner of an organization, which would then have no owner.
+        var organization = await account.OnlyOwnerOfAsync(UserId);
+        if (organization is not null)
+            return Conflict(new { message = $"Du er eneste ejer af {organization}. Gør en anden til ejer, før du sletter din konto." });
+
+        await account.DeleteAccountAsync(UserId);
+
+        // NoContent = status 204: deleted, and there is nothing to send back.
+        return NoContent();
     }
 }

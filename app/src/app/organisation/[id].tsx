@@ -52,13 +52,18 @@ export default function OrganizationScreen() {
   if (!organization) {
     return (
       <View style={[styles.screen, styles.center]}>
-        <Text style={styles.muted}>Organisationen findes ikke, eller du er ikke medlem.</Text>
+        <Text style={styles.muted}>
+          Organisationen findes ikke, eller du er ikke medlem.
+        </Text>
       </View>
     );
   }
 
   const isAdmin = canCustomize(organization);
-  const brand = brandFrom(organization.primaryColor ?? null, organization.secondaryColor ?? null);
+  const brand = brandFrom(
+    organization.primaryColor ?? null,
+    organization.secondaryColor ?? null,
+  );
   const tabs: { value: Tab; label: string }[] = [
     { value: "overblik", label: "Overblik" },
     { value: "genstande", label: "Genstande" },
@@ -95,7 +100,9 @@ export default function OrganizationScreen() {
             </Text>
             {organization.role && (
               <View style={[styles.roleBadge, { backgroundColor: brand.tint }]}>
-                <Text style={styles.roleText}>{ROLE_LABELS[organization.role]}</Text>
+                <Text style={styles.roleText}>
+                  {ROLE_LABELS[organization.role]}
+                </Text>
               </View>
             )}
           </View>
@@ -121,7 +128,11 @@ export default function OrganizationScreen() {
                   selected && { borderBottomColor: brand.primary },
                 ]}
               >
-                <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{label}</Text>
+                <Text
+                  style={[styles.tabText, selected && styles.tabTextSelected]}
+                >
+                  {label}
+                </Text>
               </Pressable>
             );
           })}
@@ -158,7 +169,10 @@ function OverviewTab({ organization }: { organization: Organization }) {
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Organisationens information</Text>
         {rows.map((row, i) => (
-          <View key={row.label} style={[styles.infoRow, i > 0 && styles.divider]}>
+          <View
+            key={row.label}
+            style={[styles.infoRow, i > 0 && styles.divider]}
+          >
             <Text style={styles.infoLabel}>{row.label}</Text>
             <Text style={row.value ? styles.infoValue : styles.infoEmpty}>
               {row.value || "Ikke angivet"}
@@ -170,7 +184,11 @@ function OverviewTab({ organization }: { organization: Organization }) {
       <Pressable
         onPress={showFrontPage}
         accessibilityRole="button"
-        style={({ pressed }) => [styles.card, styles.action, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.card,
+          styles.action,
+          pressed && styles.pressed,
+        ]}
       >
         <Text style={styles.actionText}>Vis {organization.name}s forside</Text>
       </Pressable>
@@ -211,18 +229,33 @@ function ItemsTab({ organization }: { organization: Organization }) {
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         ListFooterComponent={
-          loadingMore ? <ActivityIndicator style={styles.status} color={colors.brownLight} /> : undefined
+          loadingMore ? (
+            <ActivityIndicator
+              style={styles.status}
+              color={colors.brownLight}
+            />
+          ) : undefined
         }
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator style={styles.status} color={colors.brownLight} />
+            <ActivityIndicator
+              style={styles.status}
+              color={colors.brownLight}
+            />
           ) : error ? (
-            <Pressable onPress={reload} accessibilityRole="button" style={styles.status}>
-              <Text style={styles.muted}>Kunne ikke hente genstande. Tryk for at prøve igen.</Text>
+            <Pressable
+              onPress={reload}
+              accessibilityRole="button"
+              style={styles.status}
+            >
+              <Text style={styles.muted}>
+                Kunne ikke hente genstande. Tryk for at prøve igen.
+              </Text>
             </Pressable>
           ) : (
             <Text style={[styles.status, styles.muted]}>
-              Der er ingen genstande inden for {organization.name}s område endnu.
+              Der er ingen genstande inden for {organization.name}s område
+              endnu.
             </Text>
           )
         }
@@ -230,7 +263,9 @@ function ItemsTab({ organization }: { organization: Organization }) {
       <ManageItemSheet
         item={editing}
         basePath={`/organizations/${organization.id}/items`}
-        hideOnlyFrom={editing && !isOwnItem(editing) ? organization.name : undefined}
+        hideOnlyFrom={
+          editing && !isOwnItem(editing) ? organization.name : undefined
+        }
         onClose={() => setEditing(null)}
         // Resolved and deleted items disappear, so fetch the list again.
         onChanged={reload}
@@ -297,7 +332,11 @@ function MembersTab({ organization }: { organization: Organization }) {
           onPress={shareInvitation}
           disabled={sharing}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.card, styles.action, (pressed || sharing) && styles.pressed]}
+          style={({ pressed }) => [
+            styles.card,
+            styles.action,
+            (pressed || sharing) && styles.pressed,
+          ]}
         >
           {sharing ? (
             <ActivityIndicator color={colors.brownLight} />
@@ -311,11 +350,20 @@ function MembersTab({ organization }: { organization: Organization }) {
       }
       renderItem={({ item }) => (
         <View style={[styles.card, styles.memberRow]}>
-          <View style={[styles.memberAvatar, { backgroundColor: organization.color }]}>
-            <Text style={styles.memberInitials}>{initials(item.fullName ?? "?")}</Text>
+          <View
+            style={[
+              styles.memberAvatar,
+              { backgroundColor: organization.color },
+            ]}
+          >
+            <Text style={styles.memberInitials}>
+              {initials(item.fullName ?? "?")}
+            </Text>
           </View>
           <View style={styles.headerText}>
-            <Text style={styles.memberName}>{item.fullName || "Uden navn"}</Text>
+            <Text style={styles.memberName}>
+              {item.fullName || "Uden navn"}
+            </Text>
             <Text style={styles.muted}>
               Medlem siden {new Date(item.joinedAt).toLocaleDateString("da-DK")}
             </Text>
@@ -325,7 +373,9 @@ function MembersTab({ organization }: { organization: Organization }) {
       )}
       ListEmptyComponent={
         error ? (
-          <Text style={[styles.status, styles.muted]}>Kunne ikke hente medlemmerne.</Text>
+          <Text style={[styles.status, styles.muted]}>
+            Kunne ikke hente medlemmerne.
+          </Text>
         ) : (
           <ActivityIndicator style={styles.status} color={colors.brownLight} />
         )
@@ -487,7 +537,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     color: colors.textMuted,
-    textAlign: "center",
   },
   pressed: {
     opacity: 0.7,

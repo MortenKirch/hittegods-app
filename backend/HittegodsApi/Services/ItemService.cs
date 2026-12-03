@@ -268,6 +268,10 @@ public class ItemService(
             otherBody: $"\"{people.Title}\", som du har skrevet om, er fjernet. Samtalen er afsluttet.");
     }
 
+    // The same, for AccountService when a user deletes their account.
+    public Task DeleteForGoodAsync(Guid itemId) =>
+        DeleteForGoodAsync(httpClients.CreateClient("SupabaseAdmin"), itemId);
+
     // Deletes the item, its pictures in storage and their rows in item_images.
     private async Task DeleteForGoodAsync(HttpClient client, Guid itemId)
     {
