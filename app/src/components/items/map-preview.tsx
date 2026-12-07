@@ -1,21 +1,73 @@
 import { Map } from "lucide-react-native";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+import MapView, { Marker } from "react-native-maps";
 
 import { colors } from "@/constants/theme";
 
-/** Illustrated map tile with a pin, as in the designs (not a live map). */
-export function MapPreview({ style }: { style?: StyleProp<ViewStyle> }) {
+type Props = {
+  coords?: { latitude: number; longitude: number };
+
+  onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
+};
+
+export function MapPreview({ coords, onPress, style }: Props) {
+  if (!coords) return <DrawnMap style={style} />;
+
   return (
-    <View style={[styles.map, style]} accessible={false}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel="Kort over hvor genstanden er. Tryk for at åbne kortet."
+      style={[styles.map, style]}
+    >
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <MapView
+          style={StyleSheet.absoluteFill}
+          initialRegion={{
+            ...coords,
+            latitudeDelta: 0.01,
+            longitudeDelta: 0.01,
+          }}
+          scrollEnabled={false}
+          zoomEnabled={false}
+          rotateEnabled={false}
+          pitchEnabled={false}
+          toolbarEnabled={false}
+        >
+          <Marker coordinate={coords}>
+            <Pin />
+          </Marker>
+        </MapView>
+      </View>
+    </Pressable>
+  );
+}
+
+function Pin() {
+  return (
+    <View style={styles.pinWrap}>
+      <View style={styles.pin}>
+        <Map size={18} color={colors.white} strokeWidth={2} />
+      </View>
+      <View style={styles.pinTip} />
+    </View>
+  );
+}
+
+function DrawnMap({ style }: { style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[styles.map, styles.drawn, style]} accessible={false}>
       <View style={[styles.road, styles.roadA]} />
       <View style={[styles.road, styles.roadB]} />
       <View style={[styles.road, styles.roadC]} />
-      <View style={styles.pinWrap}>
-        <View style={styles.pin}>
-          <Map size={18} color={colors.white} strokeWidth={2} />
-        </View>
-        <View style={styles.pinTip} />
-      </View>
+      <Pin />
     </View>
   );
 }
@@ -23,8 +75,10 @@ export function MapPreview({ style }: { style?: StyleProp<ViewStyle> }) {
 const styles = StyleSheet.create({
   map: {
     height: 150,
-    backgroundColor: "#E9E1D6",
     overflow: "hidden",
+    backgroundColor: "#E9E1D6",
+  },
+  drawn: {
     alignItems: "center",
     justifyContent: "center",
   },

@@ -36,7 +36,6 @@ function goBack() {
   else router.replace("/genstande");
 }
 
-/** Opens the platform's maps app at the item's position or address. */
 function openInMaps(item: Item) {
   const query = encodeURIComponent(item.location);
   const ll = item.coords
@@ -50,12 +49,11 @@ function openInMaps(item: Item) {
 }
 
 export default function ItemDetailsScreen() {
-  // `created` is set by the create flow right after publishing.
   const { id, created } = useLocalSearchParams<{
     id: string;
     created?: string;
   }>();
-  // Clear the param so the confirmation doesn't come back on its own.
+
   const closeSuccess = useCallback(
     () => router.setParams({ created: undefined }),
     [],
@@ -63,7 +61,7 @@ export default function ItemDetailsScreen() {
   const { getItem } = useItems();
   const insets = useSafeAreaInsets();
   const item = getItem(id);
-  // The "Er det din genstand?" / "Har du fundet den?" sheet.
+
   const [contactOpen, setContactOpen] = useState(false);
 
   const header = (
@@ -158,7 +156,7 @@ export default function ItemDetailsScreen() {
                 <ArrowUpRight size={14} color={colors.ink} strokeWidth={2} />
               </Pressable>
             </View>
-            <MapPreview />
+            <MapPreview coords={item.coords} onPress={() => openInMaps(item)} />
           </View>
         </View>
       </ScrollView>
@@ -179,7 +177,11 @@ export default function ItemDetailsScreen() {
       </View>
 
       <SuccessDialog visible={created === "1"} onClose={closeSuccess} />
-      <ContactSheet item={item} visible={contactOpen} onClose={() => setContactOpen(false)} />
+      <ContactSheet
+        item={item}
+        visible={contactOpen}
+        onClose={() => setContactOpen(false)}
+      />
     </View>
   );
 }
