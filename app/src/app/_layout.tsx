@@ -32,7 +32,6 @@ export default function RootLayout() {
     DMSans_600SemiBold,
     DMSans_700Bold,
   });
-  // The splash screen is hidden by RootStack once the saved login is read too.
   if (!fontsLoaded && !fontError) return null;
 
   return (
@@ -53,7 +52,6 @@ export default function RootLayout() {
   );
 }
 
-/** Shows the welcome/login screens until the user logs in. */
 function RootStack() {
   const { isSignedIn, isReady } = useAuth();
 
@@ -61,15 +59,10 @@ function RootStack() {
     if (isReady) SplashScreen.hideAsync();
   }, [isReady]);
 
-  // Wait so a saved login doesn't flash the welcome screen first.
   if (!isReady) return null;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      {/* redirectTo = where to go when the guard stops being true. Without it,
-          Expo Router guesses from the first route, "(auth)", which has no page
-          of its own, and shows "Unmatched route". */}
-      {/* Logged out (also after "Log ud"): the welcome screen. */}
       <Stack.Protected guard={isSignedIn} redirectTo="/velkommen">
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
@@ -82,7 +75,7 @@ function RootStack() {
         <Stack.Screen name="organisation/[id]" />
         <Stack.Screen name="besked/[id]" />
       </Stack.Protected>
-      {/* Logged in: the front page. */}
+
       <Stack.Protected guard={!isSignedIn} redirectTo="/">
         <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
       </Stack.Protected>

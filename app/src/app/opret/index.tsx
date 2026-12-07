@@ -31,11 +31,6 @@ import { useCreateItemDraft } from "@/context/create-item-draft";
 
 const ULTRA_WIDE_LENS = "AVCaptureDeviceTypeBuiltInUltraWideCamera";
 
-/**
- * `CameraView`'s `zoom` is 0–1 of the device's zoom range, not a zoom
- * factor, so "2×" is approximate.
- * TODO: tune on a real device.
- */
 const ZOOM_2X = Platform.OS === "ios" ? 0.2 : 0.1;
 
 type ZoomPreset = "0.5" | "1" | "2";

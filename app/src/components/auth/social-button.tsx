@@ -14,7 +14,6 @@ const LABELS = {
   apple: "Fortsæt med Apple",
 };
 
-/** "Fortsæt med Google/Apple" button on the login screen. */
 export function SocialButton({ provider, onPress }: Props) {
   return (
     <Pressable
@@ -52,7 +51,6 @@ function GoogleIcon() {
 }
 
 function AppleIcon() {
-  // SF Symbols only exist on iOS; other platforms get a plain black dot.
   return (
     <SymbolView
       name={{ ios: "apple.logo" }}

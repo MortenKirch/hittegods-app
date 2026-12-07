@@ -14,11 +14,11 @@ import {
   type Organization,
 } from "@/context/organization";
 
-/** "Organisationer": the organizations the user is a member of. */
 export default function OrganizationsScreen() {
   const insets = useSafeAreaInsets();
-  // The first one is the whole network, which isn't an organization you're a member of.
-  const memberships = useOrganization().organizations.filter((o) => o.id !== NETWORK.id);
+  const memberships = useOrganization().organizations.filter(
+    (o) => o.id !== NETWORK.id,
+  );
 
   return (
     <View style={styles.screen}>
@@ -38,19 +38,22 @@ export default function OrganizationsScreen() {
           <Text style={styles.eyebrow}>ORGANISATIONER</Text>
           <Text style={styles.title}>Dine organisationer</Text>
         </View>
-        {/* Same width as the back button, so the title stays centered. */}
+
         <View style={styles.backSpacer} />
       </View>
 
       <FlatList
         data={memberships}
         keyExtractor={(org) => org.id}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}
+        contentContainerStyle={[
+          styles.list,
+          { paddingBottom: insets.bottom + 24 },
+        ]}
         renderItem={({ item }) => <OrganizationRow organization={item} />}
         ListEmptyComponent={
           <Text style={styles.empty}>
-            Du er ikke medlem af nogen organisationer endnu. Har du fået et invitationslink,
-            så åbn det for at blive medlem.
+            Du er ikke medlem af nogen organisationer endnu. Har du fået et
+            invitationslink, så åbn det for at blive medlem.
           </Text>
         }
       />
@@ -60,7 +63,10 @@ export default function OrganizationsScreen() {
 
 function OrganizationRow({ organization }: { organization: Organization }) {
   const open = () =>
-    router.push({ pathname: "/organisation/[id]", params: { id: organization.id } });
+    router.push({
+      pathname: "/organisation/[id]",
+      params: { id: organization.id },
+    });
   const picture = organization.coverImageUrl ?? organization.logoUrl;
 
   return (
@@ -71,7 +77,11 @@ function OrganizationRow({ organization }: { organization: Organization }) {
     >
       <View style={[styles.thumbnail, { backgroundColor: organization.color }]}>
         {picture ? (
-          <Image source={{ uri: picture }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image
+            source={{ uri: picture }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+          />
         ) : (
           <Text style={styles.thumbnailText}>{organization.initials}</Text>
         )}
@@ -82,15 +92,19 @@ function OrganizationRow({ organization }: { organization: Organization }) {
           {organization.name}
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
-          {[organization.role && ROLE_LABELS[organization.role], organization.description]
+          {[
+            organization.role && ROLE_LABELS[organization.role],
+            organization.description,
+          ]
             .filter(Boolean)
             .join(" · ")}
         </Text>
       </View>
 
-      {/* Owners and admins can change everything; members can only look. */}
       <View style={styles.button}>
-        <Text style={styles.buttonText}>{canCustomize(organization) ? "Rediger" : "Se"}</Text>
+        <Text style={styles.buttonText}>
+          {canCustomize(organization) ? "Rediger" : "Se"}
+        </Text>
       </View>
     </Pressable>
   );

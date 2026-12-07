@@ -47,9 +47,9 @@ type Props = {
 
 const DURATION = 280;
 const CORNER_RADIUS = 28;
-/** Close when dragged past this share of the sheet's height… */
+
 const CLOSE_DISTANCE_RATIO = 0.3;
-/** …or when flicked faster than this (points per second). */
+
 const CLOSE_VELOCITY = 800;
 
 export function PopupSheet({
@@ -66,13 +66,12 @@ export function PopupSheet({
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
 
-  // Stay mounted while the close animation runs.
   const [mounted, setMounted] = useState(visible);
   if (visible && !mounted) setMounted(true);
 
   const progress = useSharedValue(0);
   const sheetHeight = useSharedValue(windowHeight);
-  /** How far the sheet is dragged toward its closing edge (always >= 0). */
+
   const drag = useSharedValue(0);
   const direction = reversed ? -1 : 1;
 
@@ -98,12 +97,12 @@ export function PopupSheet({
 
   const pan = usePanGesture({
     enabled: swipeToClose,
-    // Only claim vertical drags so taps and horizontal content still work.
+
     activeOffsetY: [-10, 10],
     failOffsetX: [-20, 20],
     onUpdate: (e) => {
       const d = e.translationY * direction;
-      // Resist dragging the "wrong" way.
+
       drag.set(d > 0 ? d : d / 5);
     },
     onDeactivate: (e) => {
@@ -123,7 +122,6 @@ export function PopupSheet({
   });
 
   const sheetStyle = useAnimatedStyle(() => {
-    // Animate from wherever the sheet was dragged to fully off-screen.
     const offscreen = sheetHeight.get() + 24;
     const d = drag.get();
     const offset = d + (1 - progress.get()) * (offscreen - d);

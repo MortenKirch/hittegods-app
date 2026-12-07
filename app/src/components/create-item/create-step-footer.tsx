@@ -12,7 +12,6 @@ type Props = {
   nextDisabled?: boolean;
 };
 
-/** "Tilbage" + primary button bar at the bottom of each create step. */
 export function CreateStepFooter({
   onBack,
   onNext,
@@ -20,7 +19,7 @@ export function CreateStepFooter({
   nextDisabled = false,
 }: Props) {
   const insets = useSafeAreaInsets();
-  // The keyboard covers the home indicator, so its inset isn't needed then.
+
   const keyboardVisible = useKeyboardVisible();
 
   return (

@@ -1,7 +1,15 @@
 import { router } from "expo-router";
 import { ChevronRight, X } from "lucide-react-native";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 import { PopupSheet } from "@/components/ui/popup-sheet";
 import { colors, fonts } from "@/constants/theme";
@@ -15,15 +23,9 @@ type Props = {
   onClose: () => void;
 };
 
-/**
- * "Er det din genstand?" / "Har du fundet den?": write the first message to
- * the person who posted the item. Sending starts the conversation (or opens
- * the one the user already has about it) and opens the chat.
- */
 export function ContactSheet({ item, visible, onClose }: Props) {
   return (
     <PopupSheet visible={visible} onClose={onClose} avoidKeyboard>
-      {/* Mounted only while open, so the field starts empty every time. */}
       {visible && <ContactForm item={item} onClose={onClose} />}
     </PopupSheet>
   );
@@ -34,8 +36,6 @@ function ContactForm({ item, onClose }: { item: Item; onClose: () => void }) {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
 
-  // A found item: you think it's yours, so you write to the finder.
-  // A lost item: you've found it, so you write to the owner.
   const found = item.status === "fundet";
 
   const send = async () => {
@@ -43,13 +43,15 @@ function ContactForm({ item, onClose }: { item: Item; onClose: () => void }) {
     if (!body || sending) return;
     setSending(true);
     try {
-      // 1. The conversation about the item (an existing one is reused).
       const { id } = await authRequest<{ id: string }>("/conversations", {
         method: "POST",
         body: { itemId: item.id },
       });
-      // 2. The first message in it.
-      await authRequest(`/conversations/${id}/messages`, { method: "POST", body: { body } });
+
+      await authRequest(`/conversations/${id}/messages`, {
+        method: "POST",
+        body: { body },
+      });
 
       onClose();
       router.push({ pathname: "/besked/[id]", params: { id } });
@@ -57,7 +59,9 @@ function ContactForm({ item, onClose }: { item: Item; onClose: () => void }) {
       setSending(false);
       Alert.alert(
         "Beskeden blev ikke sendt",
-        e instanceof ApiError ? e.message : "Tjek din forbindelse og prøv igen.",
+        e instanceof ApiError
+          ? e.message
+          : "Tjek din forbindelse og prøv igen.",
       );
     }
   };
@@ -66,8 +70,12 @@ function ContactForm({ item, onClose }: { item: Item; onClose: () => void }) {
     <View>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.eyebrow}>{found ? "KONTAKT FINDEREN" : "KONTAKT EJEREN"}</Text>
-          <Text style={styles.title}>{found ? "Er det din genstand?" : "Har du fundet den?"}</Text>
+          <Text style={styles.eyebrow}>
+            {found ? "KONTAKT FINDEREN" : "KONTAKT EJEREN"}
+          </Text>
+          <Text style={styles.title}>
+            {found ? "Er det din genstand?" : "Har du fundet den?"}
+          </Text>
         </View>
         <Pressable
           onPress={onClose}

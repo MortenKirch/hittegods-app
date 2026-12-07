@@ -1,23 +1,36 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { SearchField } from "@/components/ui/search-field";
 import { colors, fonts } from "@/constants/theme";
 import { useConversations } from "@/hooks/use-conversations";
-import { avatarColor, listDate, type ConversationSummary } from "@/lib/messages-api";
+import {
+  avatarColor,
+  listDate,
+  type ConversationSummary,
+} from "@/lib/messages-api";
 import { initials } from "@/lib/utils";
 
-/** "Beskeder": the user's conversations, newest message first. */
 export default function MessagesScreen() {
   const { conversations, loading, error } = useConversations();
   const [query, setQuery] = useState("");
 
   const q = query.trim().toLowerCase();
   const shown = (conversations ?? []).filter(
-    (c) => !q || c.otherName.toLowerCase().includes(q) || c.itemTitle.toLowerCase().includes(q),
+    (c) =>
+      !q ||
+      c.otherName.toLowerCase().includes(q) ||
+      c.itemTitle.toLowerCase().includes(q),
   );
-  // Conversations with something unread ("1 ny").
+
   const newCount = (conversations ?? []).filter((c) => c.unread > 0).length;
 
   const header = (
@@ -32,7 +45,11 @@ export default function MessagesScreen() {
         )}
       </View>
       <View style={styles.search}>
-        <SearchField value={query} onChangeText={setQuery} placeholder="Søg i samtaler" />
+        <SearchField
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Søg i samtaler"
+        />
       </View>
     </View>
   );
@@ -44,7 +61,6 @@ export default function MessagesScreen() {
       data={shown}
       keyExtractor={(c) => c.id}
       ListHeaderComponent={header}
-      // All rows sit in one white card, as in the design.
       renderItem={({ item, index }) => (
         <ConversationRow
           conversation={item}
@@ -80,14 +96,21 @@ function ConversationRow({
   first: boolean;
   last: boolean;
 }) {
-  // An ended conversation (the item is resolved or removed) says so instead.
   const ended = c.itemStatus !== "active";
-  const typeLabel = ended ? "Afsluttet" : c.itemType === "found" ? "Fundet" : "Tabt";
-  const preview = c.lastBody ? `${c.lastFromMe ? "Dig: " : ""}${c.lastBody}` : "Ingen beskeder endnu";
+  const typeLabel = ended
+    ? "Afsluttet"
+    : c.itemType === "found"
+      ? "Fundet"
+      : "Tabt";
+  const preview = c.lastBody
+    ? `${c.lastFromMe ? "Dig: " : ""}${c.lastBody}`
+    : "Ingen beskeder endnu";
 
   return (
     <Pressable
-      onPress={() => router.push({ pathname: "/besked/[id]", params: { id: c.id } })}
+      onPress={() =>
+        router.push({ pathname: "/besked/[id]", params: { id: c.id } })
+      }
       accessibilityRole="button"
       accessibilityLabel={`Samtale med ${c.otherName} om ${c.itemTitle}${c.unread > 0 ? ", ulæst" : ""}`}
       style={({ pressed }) => [
@@ -98,7 +121,9 @@ function ConversationRow({
         pressed && styles.pressed,
       ]}
     >
-      <View style={[styles.avatar, { backgroundColor: avatarColor(c.otherName) }]}>
+      <View
+        style={[styles.avatar, { backgroundColor: avatarColor(c.otherName) }]}
+      >
         <Text style={styles.avatarText}>{initials(c.otherName)}</Text>
       </View>
 
@@ -109,11 +134,17 @@ function ConversationRow({
           </Text>
           <Text style={styles.date}>{listDate(c.lastMessageAt)}</Text>
         </View>
-        <Text style={[styles.item, ended && styles.itemEnded]} numberOfLines={1}>
+        <Text
+          style={[styles.item, ended && styles.itemEnded]}
+          numberOfLines={1}
+        >
           {typeLabel} · {c.itemTitle}
         </Text>
         <View style={styles.rowBottom}>
-          <Text style={[styles.preview, c.unread > 0 && styles.previewUnread]} numberOfLines={1}>
+          <Text
+            style={[styles.preview, c.unread > 0 && styles.previewUnread]}
+            numberOfLines={1}
+          >
             {preview}
           </Text>
           {c.unread > 0 && <View style={styles.unreadDot} />}
@@ -131,7 +162,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingTop: 20,
-    // Leave room for the raised camera button in the tab bar.
+
     paddingBottom: 56,
   },
   header: {

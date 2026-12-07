@@ -12,7 +12,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, fonts } from "@/constants/theme";
 import { useBrand } from "@/hooks/use-brand";
 
-/** Route name of the raised camera button in the middle of the bar. */
 const CENTER_ROUTE = "kamera";
 
 const TABS: Record<string, { label: string; Icon: LucideIcon }> = {
@@ -31,7 +30,6 @@ export function BottomNav({
   navigateToTab,
   insets,
 }: BottomTabBarProps) {
-  // The chosen organization's colors, or the app's own brown and gold.
   const brand = useBrand();
 
   return (
@@ -70,7 +68,10 @@ export function BottomNav({
                 accessibilityLabel={tab.label}
                 style={({ pressed }) => [
                   styles.cameraOuter,
-                  { borderColor: brand.accentMuted, backgroundColor: brand.navFrom },
+                  {
+                    borderColor: brand.accentMuted,
+                    backgroundColor: brand.navFrom,
+                  },
                   pressed && styles.pressed,
                 ]}
               >

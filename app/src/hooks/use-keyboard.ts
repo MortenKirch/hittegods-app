@@ -27,14 +27,6 @@ export function useKeyboardVisible() {
   return visible;
 }
 
-/**
- * Scrolls a form's ScrollView so the focused field (and its label) sits
- * above the keyboard. Works in Expo Go, unlike react-native-keyboard-controller.
- *
- * - Put `scrollRef` on the ScrollView (a direct parent of the fields).
- * - Spread `fieldLayout(name)` on each field's outer view (for its position).
- * - Pass `fieldFocus(name)` as each TextInput's `onFocus`.
- */
 export function useScrollToFocusedField(labelSpace = 36) {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const positions = useRef(new Map<string, number>());
@@ -44,7 +36,6 @@ export function useScrollToFocusedField(labelSpace = 36) {
     if (!focused.current) return;
     const y = positions.current.get(focused.current);
     if (y == null) return;
-    // Wait a frame so KeyboardAvoidingView has resized the ScrollView.
     requestAnimationFrame(() =>
       scrollRef.current?.scrollTo({
         y: Math.max(0, y - labelSpace),
@@ -53,7 +44,6 @@ export function useScrollToFocusedField(labelSpace = 36) {
     );
   };
 
-  // Keep the listener pointing at the latest closure without re-subscribing.
   const scrollToFocusedRef = useRef(scrollToFocused);
   useEffect(() => {
     scrollToFocusedRef.current = scrollToFocused;
@@ -74,7 +64,6 @@ export function useScrollToFocusedField(labelSpace = 36) {
     }),
     fieldFocus: (name: string) => () => {
       focused.current = name;
-      // Switching fields with the keyboard already open fires no new event.
       if (Keyboard.isVisible()) scrollToFocused();
     },
   };

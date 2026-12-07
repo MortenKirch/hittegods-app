@@ -20,8 +20,6 @@ const MONTHS = [
   "nov.",
   "dec.",
 ];
-
-/** "I dag, 10.42", "I går, 17.20", "24. okt." or "24. okt. 2025" (another year). */
 export function formatDate(iso: string) {
   const date = new Date(iso);
   const now = new Date();

@@ -1,9 +1,5 @@
 import { useEffect, useState } from "react";
 
-/**
- * The value, but only after it has stopped changing for `delay` ms.
- * Used for search, so a request isn't sent for every letter typed.
- */
 export function useDebouncedValue<T>(value: T, delay = 300) {
   const [debounced, setDebounced] = useState(value);
 

@@ -10,15 +10,12 @@ import {
 import type { Item } from "@/lib/items-api";
 
 type ItemsContextValue = {
-  /** An item that has been shown in a list (or created) since the app started. */
   getItem: (id: string) => Item | undefined;
-  /** Remembers items fetched from (or created in) the backend, for the detail screen. */
   rememberItems: (items: Item[]) => void;
 };
 
 const ItemsContext = createContext<ItemsContextValue | null>(null);
 
-/** Items seen in the app, by id. Resets on app restart. */
 export function ItemsProvider({ children }: { children: ReactNode }) {
   const [byId, setById] = useState<Record<string, Item>>({});
 

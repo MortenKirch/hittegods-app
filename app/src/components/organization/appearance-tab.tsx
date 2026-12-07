@@ -25,7 +25,6 @@ import { brandFrom } from "@/hooks/use-brand";
 import { ApiError } from "@/lib/api";
 import { textColorOn } from "@/lib/colors";
 
-/** Suggestions; any color can also be typed as a hex code. */
 const PRIMARY_SWATCHES = [
   "#2B5F82",
   "#1F4E5F",
@@ -47,10 +46,8 @@ const SECONDARY_SWATCHES = [
   "#B8924F",
 ];
 
-/** "#2B5F82": a "#" and six digits or letters A–F. */
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 
-/** Opens the photo library and returns the chosen picture, cropped to `aspect`. */
 async function pickImage(aspect: [number, number]) {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images"],
@@ -61,10 +58,6 @@ async function pickImage(aspect: [number, number]) {
   return result.canceled ? null : (result.assets[0]?.uri ?? null);
 }
 
-/**
- * The "Udseende" tab on an organization's page (owner/admin only): front page
- * picture, logo, colors and pickup text.
- */
 export function AppearanceTab({
   organization,
 }: {
@@ -76,12 +69,11 @@ export function AppearanceTab({
   const [primary, setPrimary] = useState(organization.primaryColor ?? "");
   const [secondary, setSecondary] = useState(organization.secondaryColor ?? "");
   const [pickupInfo, setPickupInfo] = useState(organization.pickupInfo ?? "");
-  // Pictures chosen here; not saved until "Gem ændringer".
+
   const [newLogo, setNewLogo] = useState<string | null>(null);
   const [newCover, setNewCover] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // The preview uses the colors as typed, once they are complete.
   const preview = brandFrom(
     HEX.test(primary) ? primary : null,
     HEX.test(secondary) ? secondary : null,
@@ -100,8 +92,6 @@ export function AppearanceTab({
       }
     }
 
-    // A form, because it can carry the pictures. Colors and text are always
-    // sent (empty = back to the app's own look); pictures only when changed.
     const form = new FormData();
     form.append("primaryColor", primary);
     form.append("secondaryColor", secondary);
@@ -112,8 +102,7 @@ export function AppearanceTab({
     setSaving(true);
     try {
       await updateOrganization(organization.id, form);
-      // Saved: go back to where the user came from (e.g. Organisationer).
-      // If there's nothing to go back to, show the organization's overview.
+
       if (router.canGoBack()) router.back();
       else
         router.replace({
@@ -145,7 +134,6 @@ export function AppearanceTab({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        {/* How the header will look with the chosen colors and logo. */}
         <View
           style={[
             styles.previewHeader,
@@ -258,7 +246,6 @@ export function AppearanceTab({
   );
 }
 
-/** Color swatches, a hex field, and "Standard" for the app's own color. */
 function ColorPicker({
   value,
   onChange,

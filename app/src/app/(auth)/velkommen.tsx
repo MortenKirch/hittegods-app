@@ -15,7 +15,6 @@ export default function WelcomeScreen() {
 
   const sheet = useSheetTransition();
 
-  // The card slides down, then "Log ind" opens with its card sliding up.
   const goToLogin = () => sheet.leave(() => router.push("/log-ind"));
 
   return (
@@ -30,14 +29,15 @@ export default function WelcomeScreen() {
         </Text>
       </View>
 
-      <PagerDots
-        count={2}
-        active={0}
-        onPress={goToLogin}
-        style={styles.dots}
-      />
+      <PagerDots count={2} active={0} onPress={goToLogin} style={styles.dots} />
 
-      <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }, sheet.style]}>
+      <Animated.View
+        style={[
+          styles.sheet,
+          { paddingBottom: insets.bottom + 20 },
+          sheet.style,
+        ]}
+      >
         <Text style={styles.heading}>
           Gør det nemt at finde{"\n"}hvad der er dit
         </Text>

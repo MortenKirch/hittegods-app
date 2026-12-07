@@ -5,7 +5,6 @@ import { colors, fonts } from "@/constants/theme";
 
 export const CREATE_STEP_COUNT = 5;
 
-/** "Opret genstand · Trin X af 5" header used on every create step. */
 export function CreateStepHeader({ step }: { step: number }) {
   const insets = useSafeAreaInsets();
 

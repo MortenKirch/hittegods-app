@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "@/context/auth";
 
-/** What the backend's GET /me/profile answers with. */
 export type UserProfile = {
   id: string;
   fullName: string | null;
@@ -11,14 +10,12 @@ export type UserProfile = {
   createdAt: string;
 };
 
-/** Loads the logged-in user's own profile from the backend. */
 export function useProfile() {
   const { authRequest } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  // State is only set once the request has finished, never right away.
   const fetchProfile = useCallback(
     () =>
       authRequest<UserProfile>("/me/profile")
@@ -41,11 +38,6 @@ export function useProfile() {
     fetchProfile();
   }, [fetchProfile]);
 
-  /**
-   * Saves name, phone and e-mail. Throws ApiError (422 = e-mail rejected).
-   * A new e-mail only takes effect once the user clicks the link Supabase
-   * mails them.
-   */
   const updateProfile = useCallback(
     async (input: UpdateProfileInput) => {
       const saved = await authRequest<UserProfile>("/me/profile", {

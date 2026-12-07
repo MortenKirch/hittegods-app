@@ -31,7 +31,10 @@ function loginErrorMessage(error: unknown) {
   if (error instanceof NetworkError) {
     return "Kan ikke få forbindelse til serveren. Prøv igen om lidt.";
   }
-  if (error instanceof ApiError && (error.status === 400 || error.status === 401)) {
+  if (
+    error instanceof ApiError &&
+    (error.status === 400 || error.status === 401)
+  ) {
     return "Forkert e-mail eller adgangskode.";
   }
   return "Noget gik galt. Prøv igen.";
@@ -46,7 +49,7 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { signIn } = useAuth();
   const passwordRef = useRef<TextInputInstance>(null);
-  // The card slides down before moving on, and up when this screen is shown.
+
   const sheet = useSheetTransition();
 
   const [email, setEmail] = useState("");
@@ -83,8 +86,6 @@ export default function LoginScreen() {
       <PagerDots
         count={2}
         active={1}
-        // Back to the welcome screen. After logging out, "Log ind" is the only
-        // screen, so there is nothing to go back to: then open it instead.
         onPress={() => sheet.leave(() => router.dismissTo("/velkommen"))}
         style={{ paddingTop: insets.top + 12, paddingBottom: 14 }}
       />
@@ -166,7 +167,10 @@ export default function LoginScreen() {
               onPress={() => comingSoon("Nulstil adgangskode")}
               accessibilityRole="button"
               hitSlop={8}
-              style={({ pressed }) => [styles.forgot, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.forgot,
+                pressed && styles.pressed,
+              ]}
             >
               <Text style={styles.forgotText}>Glemt adgangskode?</Text>
             </Pressable>
@@ -197,7 +201,6 @@ export default function LoginScreen() {
             <View style={styles.signup}>
               <Text style={styles.signupText}>Har du ikke en konto? </Text>
               <Pressable
-                // Opened on top of this screen, so back (gesture or "Log ind") returns here.
                 onPress={() => sheet.leave(() => router.push("/opret-konto"))}
                 accessibilityRole="button"
                 hitSlop={8}

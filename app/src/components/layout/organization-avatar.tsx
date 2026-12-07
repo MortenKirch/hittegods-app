@@ -9,7 +9,6 @@ type Props = {
   size?: number;
 };
 
-/** The organization's logo in a circle, or its initials when it has no logo. */
 export function OrganizationAvatar({ organization, size = 42 }: Props) {
   return (
     <View
@@ -19,7 +18,9 @@ export function OrganizationAvatar({ organization, size = 42 }: Props) {
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: organization.logoUrl ? colors.white : organization.color,
+          backgroundColor: organization.logoUrl
+            ? colors.white
+            : organization.color,
         },
       ]}
     >
@@ -31,7 +32,9 @@ export function OrganizationAvatar({ organization, size = 42 }: Props) {
           accessibilityLabel={`${organization.name} logo`}
         />
       ) : (
-        <Text style={[styles.initials, { fontSize: size * 0.32 }]}>{organization.initials}</Text>
+        <Text style={[styles.initials, { fontSize: size * 0.32 }]}>
+          {organization.initials}
+        </Text>
       )}
     </View>
   );

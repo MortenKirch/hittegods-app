@@ -8,27 +8,22 @@ import {
 
 import type { ItemStatus } from "@/lib/items-api";
 
-/** The item being created across the "Opret genstand" steps. */
 export type CreateItemDraft = {
   photoUri: string | null;
   status: ItemStatus | null;
   title: string;
-  /** The chosen category's id in the database, and its name for showing. */
   categoryId: number | null;
   category: string | null;
-  /** Optional distinguishing features ("kendetegn"). */
+
   description: string;
   address: string;
   region: string;
   postalCode: string;
   city: string;
   coords: { latitude: number; longitude: number } | null;
-  /**
-   * True when `coords` is the phone's own position. False when it was looked
-   * up from the typed address, which is only roughly right.
-   */
+
   coordsExact: boolean;
-  /** When it was found or lost, as an ISO string. */
+
   date: string;
 };
 
@@ -56,7 +51,6 @@ type DraftPatch =
 
 type CreateItemDraftContextValue = {
   draft: CreateItemDraft;
-  /** Merge fields into the draft; pass a function to read the latest draft. */
   updateDraft: (patch: DraftPatch) => void;
   setPhotoUri: (uri: string | null) => void;
 };
@@ -68,7 +62,6 @@ export function CreateItemDraftProvider({
   initialStatus = null,
   children,
 }: {
-  /** Preselects Tabt/Fundet, e.g. from the front page buttons. */
   initialStatus?: ItemStatus | null;
   children: ReactNode;
 }) {
@@ -77,7 +70,6 @@ export function CreateItemDraftProvider({
     status: initialStatus,
   }));
 
-  // Stable so screens can safely use it in effects.
   const updateDraft = useCallback(
     (patch: DraftPatch) =>
       setDraft((d) => ({

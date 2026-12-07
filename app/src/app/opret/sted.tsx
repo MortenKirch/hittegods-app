@@ -40,7 +40,6 @@ const dateFormat = new Intl.DateTimeFormat("da-DK", {
 
 type TextField = "address" | "region" | "postalCode" | "city";
 
-/** Where and when the item was found or lost. */
 export default function PlaceAndDateScreen() {
   const { draft, updateDraft } = useCreateItemDraft();
   const { locating, locate } = usePrefillLocation();
@@ -66,8 +65,6 @@ export default function PlaceAndDateScreen() {
   const canContinue = draft.address.trim() !== "" && draft.city.trim() !== "";
   const [continuing, setContinuing] = useState(false);
 
-  // Without a position (the address was typed by hand), look up roughly where
-  // the address is, so the item can still be shown on a map.
   const goToReview = async () => {
     if (!draft.coords) {
       setContinuing(true);
@@ -91,8 +88,7 @@ export default function PlaceAndDateScreen() {
         onChangeText={(value) =>
           updateDraft({
             [name]: value,
-            // A changed address no longer matches the old position. (The
-            // region is too large an area to matter.)
+
             ...(name !== "region" && { coords: null, coordsExact: false }),
           } as Partial<CreateItemDraft>)
         }

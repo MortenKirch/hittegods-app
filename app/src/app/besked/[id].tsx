@@ -1,6 +1,13 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ArrowLeft, Check, CircleCheck, CheckCheck, ChevronRight, ShieldCheck } from "lucide-react-native";
+import {
+  ArrowLeft,
+  Check,
+  CircleCheck,
+  CheckCheck,
+  ChevronRight,
+  ShieldCheck,
+} from "lucide-react-native";
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -36,7 +43,6 @@ function goBack() {
   else router.replace("/beskeder");
 }
 
-/** One conversation: the messages, and a field to write a new one. */
 export default function ConversationScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -56,7 +62,9 @@ export default function ConversationScreen() {
     } catch (e) {
       Alert.alert(
         "Beskeden blev ikke sendt",
-        e instanceof ApiError ? e.message : "Tjek din forbindelse og prøv igen.",
+        e instanceof ApiError
+          ? e.message
+          : "Tjek din forbindelse og prøv igen.",
       );
     } finally {
       setSending(false);
@@ -76,8 +84,6 @@ export default function ConversationScreen() {
   }
 
   const messages = conversation.messages;
-  // "Opslaget er markeret som løst" / "Opslaget er fjernet" once the item isn't
-  // active any more; then the conversation has ended and can't be written in.
   const ended = endedText(conversation.itemStatus);
 
   return (
@@ -97,17 +103,28 @@ export default function ConversationScreen() {
         >
           <ArrowLeft size={26} color={colors.brownLight} strokeWidth={2} />
         </Pressable>
-        <View style={[styles.avatar, { backgroundColor: avatarColor(conversation.otherName) }]}>
-          <Text style={styles.avatarText}>{initials(conversation.otherName)}</Text>
+        <View
+          style={[
+            styles.avatar,
+            { backgroundColor: avatarColor(conversation.otherName) },
+          ]}
+        >
+          <Text style={styles.avatarText}>
+            {initials(conversation.otherName)}
+          </Text>
         </View>
         <Text style={styles.name} numberOfLines={1}>
           {conversation.otherName}
         </Text>
       </View>
 
-      {/* The item the conversation is about. */}
       <Pressable
-        onPress={() => router.push({ pathname: "/genstand/[id]", params: { id: conversation.itemId } })}
+        onPress={() =>
+          router.push({
+            pathname: "/genstand/[id]",
+            params: { id: conversation.itemId },
+          })
+        }
         disabled={!!ended}
         accessibilityRole={ended ? undefined : "button"}
         style={({ pressed }) => [styles.itemBar, pressed && styles.pressed]}
@@ -128,7 +145,9 @@ export default function ConversationScreen() {
 
       <View style={styles.privacy}>
         <ShieldCheck size={12} color={colors.green} strokeWidth={2} />
-        <Text style={styles.privacyText}>Dine kontaktoplysninger forbliver private</Text>
+        <Text style={styles.privacyText}>
+          Dine kontaktoplysninger forbliver private
+        </Text>
       </View>
 
       <FlatList
@@ -136,13 +155,14 @@ export default function ConversationScreen() {
         data={messages}
         keyExtractor={(m) => m.id}
         contentContainerStyle={styles.messages}
-        // Always show the newest message at the bottom.
-        onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
+        onContentSizeChange={() =>
+          list.current?.scrollToEnd({ animated: true })
+        }
         keyboardDismissMode="interactive"
         renderItem={({ item, index }) => (
           <>
-            {/* A date chip when a new day starts. */}
-            {(index === 0 || !sameDay(messages[index - 1].createdAt, item.createdAt)) && (
+            {(index === 0 ||
+              !sameDay(messages[index - 1].createdAt, item.createdAt)) && (
               <Text style={styles.day}>{dayLabel(item.createdAt)}</Text>
             )}
             <Bubble message={item} />
@@ -207,18 +227,25 @@ export default function ConversationScreen() {
   );
 }
 
-/** One message: mine on the right in brown, theirs on the left in white. */
 function Bubble({ message }: { message: ChatMessage }) {
   const mine = message.fromMe;
   return (
-    <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
+    <View
+      style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}
+    >
       <Text style={[styles.body, mine && styles.bodyMine]}>{message.body}</Text>
       <View style={styles.meta}>
-        <Text style={[styles.time, mine && styles.timeMine]}>{messageTime(message.createdAt)}</Text>
-        {/* ✓ = sent, ✓✓ = the other person has read it. */}
+        <Text style={[styles.time, mine && styles.timeMine]}>
+          {messageTime(message.createdAt)}
+        </Text>
+
         {mine &&
           (message.readAt ? (
-            <CheckCheck size={14} color="rgba(255, 255, 255, 0.75)" strokeWidth={2} />
+            <CheckCheck
+              size={14}
+              color="rgba(255, 255, 255, 0.75)"
+              strokeWidth={2}
+            />
           ) : (
             <Check size={14} color="rgba(255, 255, 255, 0.6)" strokeWidth={2} />
           ))}

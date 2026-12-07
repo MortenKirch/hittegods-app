@@ -12,7 +12,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { PopupSheet } from "@/components/ui/popup-sheet";
 import { colors, fonts } from "@/constants/theme";
 import { useConversationsContext } from "@/context/conversations";
-import { useNotifications, type SavedNotification } from "@/context/notifications";
+import {
+  useNotifications,
+  type SavedNotification,
+} from "@/context/notifications";
 import { timeAgo, type ConversationSummary } from "@/lib/messages-api";
 
 type Props = {
@@ -20,7 +23,6 @@ type Props = {
   onClose: () => void;
 };
 
-/** One row in the list, whichever kind of notification it comes from. */
 type Entry = {
   key: string;
   time: string;
@@ -28,7 +30,7 @@ type Entry = {
   body: string;
   Icon: LucideIcon;
   tone: { background: string; icon: string };
-  /** Where a tap leads; none for notifications with nothing to open. */
+
   onPress?: () => void;
 };
 
@@ -38,7 +40,6 @@ const TONES = {
   grey: { background: colors.chip, icon: colors.textMuted },
 };
 
-/** A conversation with unread messages. Someone writing about *my* item gets its own text. */
 function fromConversation(c: ConversationSummary, open: () => void): Entry {
   return {
     key: `conversation-${c.id}`,
@@ -52,13 +53,12 @@ function fromConversation(c: ConversationSummary, open: () => void): Entry {
       ? `En bruger har skrevet til dig om "${c.itemTitle}".`
       : `Du har modtaget en ny besked om "${c.itemTitle}".`,
     Icon: MessageSquareText,
-    // Orange: someone answered your own post.
+
     tone: c.iOwnItem ? TONES.orange : TONES.green,
     onPress: open,
   };
 }
 
-/** A saved notification: an item was resolved or deleted. */
 function fromSaved(n: SavedNotification): Entry {
   const resolved = n.type === "item_resolved";
   return {
@@ -71,11 +71,6 @@ function fromSaved(n: SavedNotification): Entry {
   };
 }
 
-/**
- * "Notifikationer": slides down from the top when the bell is pressed. Shows
- * unread messages and saved notifications (resolved or deleted items), newest
- * first. Closing it marks the saved ones as seen, so they don't come back.
- */
 export function NotificationsSheet({ visible, onClose }: Props) {
   const { unreadConversations } = useConversationsContext();
   const { notifications, markAllRead } = useNotifications();
@@ -107,7 +102,9 @@ export function NotificationsSheet({ visible, onClose }: Props) {
           </View>
           <View style={styles.rowText}>
             <Text style={styles.emptyTitle}>Du er helt opdateret</Text>
-            <Text style={styles.body}>Du får ingen nye notifikationer lige nu.</Text>
+            <Text style={styles.body}>
+              Du får ingen nye notifikationer lige nu.
+            </Text>
           </View>
         </View>
       ) : (
@@ -118,10 +115,23 @@ export function NotificationsSheet({ visible, onClose }: Props) {
               onPress={entry.onPress}
               disabled={!entry.onPress}
               accessibilityRole={entry.onPress ? "button" : undefined}
-              style={({ pressed }) => [styles.row, i > 0 && styles.divider, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.row,
+                i > 0 && styles.divider,
+                pressed && styles.pressed,
+              ]}
             >
-              <View style={[styles.icon, { backgroundColor: entry.tone.background }]}>
-                <entry.Icon size={20} color={entry.tone.icon} strokeWidth={1.75} />
+              <View
+                style={[
+                  styles.icon,
+                  { backgroundColor: entry.tone.background },
+                ]}
+              >
+                <entry.Icon
+                  size={20}
+                  color={entry.tone.icon}
+                  strokeWidth={1.75}
+                />
               </View>
               <View style={styles.rowText}>
                 <Text style={styles.time}>{timeAgo(entry.time)}</Text>
@@ -132,7 +142,9 @@ export function NotificationsSheet({ visible, onClose }: Props) {
                   {entry.body}
                 </Text>
               </View>
-              {entry.onPress && <ChevronRight size={20} color={colors.ink} strokeWidth={2} />}
+              {entry.onPress && (
+                <ChevronRight size={20} color={colors.ink} strokeWidth={2} />
+              )}
             </Pressable>
           ))}
         </ScrollView>

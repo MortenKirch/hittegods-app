@@ -16,7 +16,6 @@ export default function TabsLayout() {
         name="kamera"
         options={{ title: "Kamera" }}
         listeners={{
-          // The camera button opens the full-screen create flow instead of a tab.
           tabPress: (e) => {
             e.preventDefault();
             router.push("/opret");

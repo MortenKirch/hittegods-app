@@ -3,7 +3,13 @@ import DateTimePicker, {
 } from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ArrowLeft, Check, ChevronDown, ChevronUp, Search } from "lucide-react-native";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Search,
+} from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import {
   Platform,
@@ -46,50 +52,50 @@ const dayFormat = new Intl.DateTimeFormat("da-DK", {
   month: "short",
   year: "numeric",
 });
-
-/** Adds or removes `value` from a list (for the region and city checkboxes). */
 function toggle(list: string[], value: string) {
-  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+  return list.includes(value)
+    ? list.filter((v) => v !== value)
+    : [...list, value];
 }
 
-/**
- * "Filtre": status, date, region and city for the Genstande tab. Changes are
- * only used when "Vis N genstande" is pressed; the back arrow throws them away.
- */
 export default function FiltersScreen() {
   const insets = useSafeAreaInsets();
   const { filters, setFilters } = useItemFilters();
   const { regions, cities } = useFilterOptions();
 
-  // A copy to change freely; only saved by "Vis N genstande".
   const [draft, setDraft] = useState(filters);
-  const update = (patch: Partial<ItemFilters>) => setDraft((d) => ({ ...d, ...patch }));
+  const update = (patch: Partial<ItemFilters>) =>
+    setDraft((d) => ({ ...d, ...patch }));
 
   const [citySearch, setCitySearch] = useState("");
   const [pickingDate, setPickingDate] = useState<"from" | "to" | null>(null);
 
-  // Count again when the filters have stopped changing for a moment.
-  const count = useMatchCount(useDebouncedValue(JSON.stringify(filtersToQuery(draft)), 250));
+  const count = useMatchCount(
+    useDebouncedValue(JSON.stringify(filtersToQuery(draft)), 250),
+  );
 
   const apply = () => {
     setFilters(draft);
     router.back();
   };
 
-  // --- Period ---------------------------------------------------------------
-
   const choosePeriod = () =>
     update({
       date: "period",
-      // Start with the last 30 days, so both dates have a value to change.
-      periodFrom: draft.periodFrom ?? new Date(Date.now() - 30 * 86_400_000).toISOString(),
+
+      periodFrom:
+        draft.periodFrom ??
+        new Date(Date.now() - 30 * 86_400_000).toISOString(),
       periodTo: draft.periodTo ?? new Date().toISOString(),
     });
 
   const setPeriodDate = (which: "from" | "to", date: Date) =>
-    update(which === "from" ? { periodFrom: date.toISOString() } : { periodTo: date.toISOString() });
+    update(
+      which === "from"
+        ? { periodFrom: date.toISOString() }
+        : { periodTo: date.toISOString() },
+    );
 
-  // Both dates are always set while "Vælg en periode" is chosen (see choosePeriod).
   const periodDate = (which: "from" | "to") =>
     new Date((which === "from" ? draft.periodFrom : draft.periodTo)!);
 
@@ -140,7 +146,11 @@ export default function FiltersScreen() {
           <Text style={styles.title}>Filtre</Text>
           <Text style={styles.subtitle}>Tilpas din søgning</Text>
         </View>
-        <Pressable onPress={() => setDraft(NO_FILTERS)} accessibilityRole="button" hitSlop={10}>
+        <Pressable
+          onPress={() => setDraft(NO_FILTERS)}
+          accessibilityRole="button"
+          hitSlop={10}
+        >
           <Text style={styles.reset}>Nulstil</Text>
         </Pressable>
       </View>
@@ -162,7 +172,12 @@ export default function FiltersScreen() {
                   aria-checked={selected}
                   style={[styles.segment, selected && styles.segmentSelected]}
                 >
-                  <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
+                  <Text
+                    style={[
+                      styles.segmentText,
+                      selected && styles.segmentTextSelected,
+                    ]}
+                  >
                     {label}
                   </Text>
                 </Pressable>
@@ -181,12 +196,25 @@ export default function FiltersScreen() {
                   onPress={() => update({ date: value })}
                   role="radio"
                   aria-checked={selected}
-                  style={[styles.card, styles.dateOption, selected && styles.cardSelected]}
+                  style={[
+                    styles.card,
+                    styles.dateOption,
+                    selected && styles.cardSelected,
+                  ]}
                 >
-                  <View style={[styles.radio, selected && styles.radioSelected]}>
-                    {selected && <Check size={12} color={colors.white} strokeWidth={3} />}
+                  <View
+                    style={[styles.radio, selected && styles.radioSelected]}
+                  >
+                    {selected && (
+                      <Check size={12} color={colors.white} strokeWidth={3} />
+                    )}
                   </View>
-                  <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
+                  <Text
+                    style={[
+                      styles.optionText,
+                      selected && styles.optionTextSelected,
+                    ]}
+                  >
                     {label}
                   </Text>
                 </Pressable>
@@ -195,12 +223,23 @@ export default function FiltersScreen() {
           </View>
 
           <Pressable
-            onPress={() => (draft.date === "period" ? update({ date: "all" }) : choosePeriod())}
+            onPress={() =>
+              draft.date === "period" ? update({ date: "all" }) : choosePeriod()
+            }
             role="radio"
             aria-checked={draft.date === "period"}
-            style={[styles.card, styles.periodToggle, draft.date === "period" && styles.cardSelected]}
+            style={[
+              styles.card,
+              styles.periodToggle,
+              draft.date === "period" && styles.cardSelected,
+            ]}
           >
-            <Text style={[styles.optionText, draft.date === "period" && styles.optionTextSelected]}>
+            <Text
+              style={[
+                styles.optionText,
+                draft.date === "period" && styles.optionTextSelected,
+              ]}
+            >
               Vælg en periode
             </Text>
             {draft.date === "period" ? (
@@ -213,15 +252,22 @@ export default function FiltersScreen() {
           {draft.date === "period" && (
             <View style={styles.periodRow}>
               {(["from", "to"] as const).map((which) => {
-                const iso = which === "from" ? draft.periodFrom : draft.periodTo;
+                const iso =
+                  which === "from" ? draft.periodFrom : draft.periodTo;
                 return (
                   <Pressable
                     key={which}
                     onPress={() => openDatePicker(which)}
                     accessibilityRole="button"
-                    style={({ pressed }) => [styles.card, styles.periodDate, pressed && styles.pressed]}
+                    style={({ pressed }) => [
+                      styles.card,
+                      styles.periodDate,
+                      pressed && styles.pressed,
+                    ]}
                   >
-                    <Text style={styles.periodLabel}>{which === "from" ? "FRA" : "TIL"}</Text>
+                    <Text style={styles.periodLabel}>
+                      {which === "from" ? "FRA" : "TIL"}
+                    </Text>
                     <Text style={styles.periodValue}>
                       {iso ? dayFormat.format(new Date(iso)) : "Vælg dato"}
                     </Text>
@@ -238,13 +284,19 @@ export default function FiltersScreen() {
             return (
               <Pressable
                 key={region.name}
-                onPress={() => update({ regions: toggle(draft.regions, region.name) })}
+                onPress={() =>
+                  update({ regions: toggle(draft.regions, region.name) })
+                }
                 role="checkbox"
                 aria-checked={checked}
                 style={[styles.regionRow, i > 0 && styles.regionDivider]}
               >
-                <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-                  {checked && <Check size={14} color={colors.white} strokeWidth={3} />}
+                <View
+                  style={[styles.checkbox, checked && styles.checkboxChecked]}
+                >
+                  {checked && (
+                    <Check size={14} color={colors.white} strokeWidth={3} />
+                  )}
                 </View>
                 <Text style={styles.regionName}>{region.name}</Text>
                 <Text style={styles.regionCount}>{region.count}</Text>
@@ -277,14 +329,21 @@ export default function FiltersScreen() {
                   aria-checked={selected}
                   style={[styles.chip, selected && styles.chipSelected]}
                 >
-                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                  <Text
+                    style={[
+                      styles.chipText,
+                      selected && styles.chipTextSelected,
+                    ]}
+                  >
                     {name}
                   </Text>
                 </Pressable>
               );
             })}
             {shownCities.length === 0 && q !== "" && (
-              <Text style={styles.noCities}>Ingen genstande i en by, der matcher.</Text>
+              <Text style={styles.noCities}>
+                Ingen genstande i en by, der matcher.
+              </Text>
             )}
           </View>
         </Section>
@@ -312,7 +371,10 @@ export default function FiltersScreen() {
       </View>
 
       {Platform.OS === "ios" && (
-        <PopupSheet visible={pickingDate !== null} onClose={() => setPickingDate(null)}>
+        <PopupSheet
+          visible={pickingDate !== null}
+          onClose={() => setPickingDate(null)}
+        >
           {pickingDate && (
             <DateTimePicker
               value={periodDate(pickingDate)}

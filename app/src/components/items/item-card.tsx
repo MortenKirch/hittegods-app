@@ -8,14 +8,17 @@ import type { Item } from "@/lib/items-api";
 
 type Props = {
   item: Item;
-  /** `compact` (front page) shows the category; `detailed` is taller with a "Se genstand" link. */
   variant?: "compact" | "detailed";
   onPress?: () => void;
-  /** Shows a "Rediger" button in the bottom right corner, e.g. for the item's owner. */
   onEdit?: () => void;
 };
 
-export function ItemCard({ item, variant = "compact", onPress, onEdit }: Props) {
+export function ItemCard({
+  item,
+  variant = "compact",
+  onPress,
+  onEdit,
+}: Props) {
   const detailed = variant === "detailed";
 
   return (
@@ -74,7 +77,6 @@ export function ItemCard({ item, variant = "compact", onPress, onEdit }: Props) 
           )}
 
           {onEdit && (
-            // A button inside the card: pressing it doesn't also open the item.
             <Pressable
               onPress={onEdit}
               hitSlop={8}
@@ -94,10 +96,6 @@ export function ItemCard({ item, variant = "compact", onPress, onEdit }: Props) 
 
 const IMAGE_WIDTH = 82;
 
-/**
- * Room for the place/date line, 1 line of title, 3 lines of description and
- * "Se genstand", with the padding around them.
- */
 const DETAILED_HEIGHT = 168;
 
 const styles = StyleSheet.create({
@@ -111,8 +109,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     boxShadow: "0 2px 6px rgba(54, 35, 27, 0.06)",
   },
-  // The same height for every card on Genstande, however long the texts are:
-  // the title gets 1 line, the description up to 3 (the rest becomes "…").
   cardDetailed: {
     height: DETAILED_HEIGHT,
     borderRadius: 14,
@@ -188,7 +184,6 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 17,
   },
-  // The bottom row: category (or "Se genstand") on the left, "Rediger" on the right.
   footer: {
     flexDirection: "row",
     alignItems: "flex-end",

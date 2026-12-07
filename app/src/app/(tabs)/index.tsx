@@ -19,10 +19,7 @@ import { NETWORK, useOrganization } from "@/context/organization";
 import { useBrand } from "@/hooks/use-brand";
 import { useItemList } from "@/hooks/use-item-list";
 
-/** How far the content panel overlaps the hero image. */
 const PANEL_OVERLAP = 28;
-
-/** How many of the newest items the front page shows. */
 const LATEST_COUNT = 6;
 
 export default function HomeScreen() {
@@ -30,7 +27,6 @@ export default function HomeScreen() {
   const { setSearch } = useItemFilters();
   const [searchText, setSearchText] = useState("");
 
-  // "Søg" on the keyboard: open Genstande with the same search filled in.
   const search = () => {
     setSearch(searchText.trim());
     router.navigate("/genstande");
@@ -38,7 +34,6 @@ export default function HomeScreen() {
   const brand = useBrand();
   const isNetwork = organization.id === NETWORK.id;
 
-  // The whole network, or only the items inside the organization's area.
   const { items, loading, error, reload } = useItemList(
     isNetwork ? {} : { organization: organization.id },
     LATEST_COUNT,

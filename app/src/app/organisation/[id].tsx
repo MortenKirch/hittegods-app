@@ -36,12 +36,6 @@ import { initials } from "@/lib/utils";
 
 type Tab = "overblik" | "genstande" | "medlemmer" | "udseende";
 
-/**
- * One organization: Overblik, Genstande and, for owners and admins, Medlemmer
- * and Udseende. Members get a limited view: no member list and no way to
- * change anything.
- * Open a tab directly with ?tab=..., e.g. /organisation/<id>?tab=udseende
- */
 export default function OrganizationScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string; tab?: Tab }>();
@@ -67,7 +61,7 @@ export default function OrganizationScreen() {
   const tabs: { value: Tab; label: string }[] = [
     { value: "overblik", label: "Overblik" },
     { value: "genstande", label: "Genstande" },
-    // Only owners and admins may see the members and change the look.
+
     ...(isAdmin
       ? [
           { value: "medlemmer" as const, label: "Medlemmer" },
@@ -75,7 +69,7 @@ export default function OrganizationScreen() {
         ]
       : []),
   ];
-  // A member who opens ?tab=medlemmer or ?tab=udseende sees Overblik instead.
+
   const shownTab = tabs.some((t) => t.value === tab) ? tab : "overblik";
 
   return (
@@ -108,7 +102,6 @@ export default function OrganizationScreen() {
           </View>
         </View>
 
-        {/* Scrolls sideways if the four tabs don't fit on a small phone. */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -147,8 +140,6 @@ export default function OrganizationScreen() {
   );
 }
 
-// --- Overblik ----------------------------------------------------------------
-
 function OverviewTab({ organization }: { organization: Organization }) {
   const { setCurrentId } = useOrganization();
   const rows = [
@@ -158,7 +149,6 @@ function OverviewTab({ organization }: { organization: Organization }) {
     { label: "Afhentning", value: organization.pickupInfo },
   ];
 
-  // Shows the organization's own front page (its look and its items).
   const showFrontPage = () => {
     setCurrentId(organization.id);
     router.dismissTo("/");
@@ -196,20 +186,13 @@ function OverviewTab({ organization }: { organization: Organization }) {
   );
 }
 
-// --- Genstande ---------------------------------------------------------------
-
 function ItemsTab({ organization }: { organization: Organization }) {
   const { items, loading, loadingMore, error, loadMore, reload } = useItemList(
     { organization: organization.id },
     10,
   );
-  // The item whose "Rediger" sheet is open.
   const [editing, setEditing] = useState<Item | null>(null);
 
-  // Owners and admins can edit every item on the organization's page:
-  // - items created in the organization: mark as resolved or delete
-  // - public items from others (shown because they're in the area): only
-  //   remove them from the organization's page
   const canEdit = canCustomize(organization);
   const isOwnItem = (item: Item) => item.organizationId === organization.id;
 
@@ -267,14 +250,11 @@ function ItemsTab({ organization }: { organization: Organization }) {
           editing && !isOwnItem(editing) ? organization.name : undefined
         }
         onClose={() => setEditing(null)}
-        // Resolved and deleted items disappear, so fetch the list again.
         onChanged={reload}
       />
     </>
   );
 }
-
-// --- Medlemmer (owner/admin only) --------------------------------------------
 
 type Member = {
   userId: string;

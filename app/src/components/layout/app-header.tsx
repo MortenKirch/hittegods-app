@@ -21,11 +21,12 @@ export function AppHeader() {
   const brand = useBrand();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  // The dot on the bell: there are unread messages.
+
   const { unreadConversations, refresh } = useConversationsContext();
   const { notifications, refresh: refreshNotifications } = useNotifications();
-  // The dot on the bell: unread messages, or a saved notification not seen yet.
-  const hasNotifications = unreadConversations.length > 0 || notifications.length > 0;
+
+  const hasNotifications =
+    unreadConversations.length > 0 || notifications.length > 0;
 
   const openNotifications = () => {
     // Get the newest before showing them.

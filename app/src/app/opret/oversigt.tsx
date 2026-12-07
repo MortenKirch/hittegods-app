@@ -40,21 +40,15 @@ const time = new Intl.DateTimeFormat("da-DK", {
   minute: "2-digit",
 });
 
-/** "I dag, 10.42" for today, otherwise "24. okt." – matches the item cards. */
 function cardDate(date: Date) {
   const now = new Date();
   const sameDay = date.toDateString() === now.toDateString();
   return sameDay ? `I dag, ${time.format(now)}` : shortDate.format(date);
 }
 
-/**
- * The draft as a form for POST /items. A form (not JSON) is used because it
- * can carry the photo file. Every value in a form is text, so numbers and
- * dates are turned into strings.
- */
 function draftToForm(draft: CreateItemDraft, organizationId: string | null) {
   const form = new FormData();
-  // Created in an organization: only its members can see it.
+
   if (organizationId) form.append("organizationId", organizationId);
   form.append("type", draft.status === "fundet" ? "found" : "lost");
   form.append("title", draft.title.trim());
@@ -68,24 +62,22 @@ function draftToForm(draft: CreateItemDraft, organizationId: string | null) {
   if (draft.coords) {
     form.append("latitude", String(draft.coords.latitude));
     form.append("longitude", String(draft.coords.longitude));
-    // Whether it's the phone's own position, or looked up from the address.
+
     form.append("locationExact", String(draft.coordsExact));
   }
   if (draft.photoUri) {
-    // The photo file on the phone. Expo's fetch reads it when sending, and
-    // takes the file name and type (e.g. image/jpeg) from the file itself.
     form.append("photo", new File(draft.photoUri));
   }
   return form;
 }
 
-/** Last step: review the listing, then publish it. */
 export default function ReviewScreen() {
   const { draft } = useCreateItemDraft();
   const { authRequest } = useAuth();
-  // The organization chosen in the header; the item is created in it.
+
   const { current: organization } = useOrganization();
-  const organizationId = organization.id === NETWORK.id ? null : organization.id;
+  const organizationId =
+    organization.id === NETWORK.id ? null : organization.id;
   const { rememberItems } = useItems();
   const [publishing, setPublishing] = useState(false);
   const finished = useRef(false);
@@ -94,11 +86,7 @@ export default function ReviewScreen() {
   const place = [draft.address, draft.city].filter(Boolean).join(", ");
   const statusLabel = draft.status === "fundet" ? "Fundet" : "Tabt";
 
-  // Close the whole flow and open the new item, where the
-  // "Opslaget er oprettet" confirmation pops up. Genstande sits underneath,
-  // so the back arrow leads to the list.
   const finish = useCallback((id: string) => {
-    // Guards against a double tap navigating twice.
     if (finished.current) return;
     finished.current = true;
     router.dismissAll();
@@ -108,14 +96,20 @@ export default function ReviewScreen() {
   }, []);
 
   const publish = async () => {
-    if (publishing || !draft.status || draft.categoryId === null || !draft.category) return;
+    if (
+      publishing ||
+      !draft.status ||
+      draft.categoryId === null ||
+      !draft.category
+    )
+      return;
     setPublishing(true);
     try {
       const { id } = await authRequest<{ id: string }>("/items", {
         method: "POST",
         body: draftToForm(draft, organizationId),
       });
-      // Show the new item right away, without fetching it again.
+
       rememberItems([
         {
           id,
@@ -132,8 +126,7 @@ export default function ReviewScreen() {
       finish(id);
     } catch (error) {
       setPublishing(false);
-      // While developing (__DEV__), show the real error to make it easy to fix.
-      // Users of the finished app only see the friendly message.
+
       const details = !__DEV__
         ? ""
         : error instanceof ApiError
@@ -152,7 +145,7 @@ export default function ReviewScreen() {
     {
       label: "Type og billede",
       value: `${statusLabel} · ${draft.photoUri ? "1 billede" : "Intet billede"}`,
-      // Without a photo the confirm step isn't in the stack; go to the camera.
+
       href: draft.photoUri ? "/opret/billede" : "/opret",
     },
     {

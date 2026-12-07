@@ -9,7 +9,6 @@ import { CreateStepHeader } from "@/components/create-item/create-step-header";
 import { colors, fonts } from "@/constants/theme";
 import { useCreateItemDraft } from "@/context/create-item-draft";
 
-/** Step 2 (the camera is step 1): confirm the photo just taken or picked. */
 export default function ConfirmPhotoScreen() {
   const insets = useSafeAreaInsets();
   const { draft, setPhotoUri } = useCreateItemDraft();

@@ -4,7 +4,6 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, fonts } from "@/constants/theme";
 
-/** Closes on its own after this long. */
 const AUTO_CLOSE_MS = 4000;
 
 type Props = {
@@ -12,10 +11,6 @@ type Props = {
   onClose: () => void;
 };
 
-/**
- * "Opslaget er oprettet" confirmation, shown after publishing an item.
- * A centered dialog; tap anywhere to close.
- */
 export function SuccessDialog({ visible, onClose }: Props) {
   useEffect(() => {
     if (!visible) return;

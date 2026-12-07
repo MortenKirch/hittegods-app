@@ -68,8 +68,6 @@ export default function AccountScreen() {
       { text: "Log ud", style: "destructive", onPress: signOut },
     ]);
 
-  // "Slet konto": asks first, because it can't be undone. Afterwards the user
-  // is logged out and lands on Velkommen.
   const deleteAccount = async () => {
     setDeleting(true);
     try {
@@ -79,8 +77,9 @@ export default function AccountScreen() {
       setDeleting(false);
       Alert.alert(
         "Kontoen blev ikke slettet",
-        // 409: the user is the only owner of an organization (the server says which).
-        e instanceof ApiError && e.status === 409 ? e.message : "Prøv igen om lidt.",
+        e instanceof ApiError && e.status === 409
+          ? e.message
+          : "Prøv igen om lidt.",
       );
     }
   };
@@ -127,7 +126,6 @@ export default function AccountScreen() {
           >
             <Text style={styles.retryText}>Prøv igen</Text>
           </Pressable>
-          {/* Always possible to log out, even when the profile can't be loaded. */}
           <Pressable
             onPress={confirmSignOut}
             accessibilityRole="button"
@@ -298,7 +296,6 @@ export default function AccountScreen() {
         item={editingItem}
         basePath="/me/items"
         onClose={() => setEditingItem(null)}
-        // Resolved and deleted items disappear, so fetch the list again.
         onChanged={myItems.reload}
       />
     </View>
@@ -314,7 +311,6 @@ function InfoRow({
   label: string;
   value?: string | null;
   divider?: boolean;
-  /** Shows a "Rediger" link on the right, for a row edited on its own. */
   onEdit?: () => void;
 }): ReactNode {
   return (

@@ -1,4 +1,10 @@
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
 type Props = {
   count: number;
@@ -7,7 +13,6 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Page indicator: the active page is a wide pill, the others small dots. */
 export function PagerDots({ count, active, onPress, style }: Props) {
   return (
     <View style={[styles.row, style]}>

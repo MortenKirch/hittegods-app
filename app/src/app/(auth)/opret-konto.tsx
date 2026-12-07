@@ -33,7 +33,7 @@ function signUpErrorMessage(error: unknown) {
   if (error instanceof NetworkError) {
     return "Kan ikke få forbindelse til serveren. Prøv igen om lidt.";
   }
-  // 409, 422 and 400 come with a message from the backend.
+
   if (error instanceof ApiError && [400, 409, 422].includes(error.status)) {
     return `${error.message}.`;
   }
@@ -45,18 +45,15 @@ function comingSoon(feature: string) {
   Alert.alert("Kommer snart", `${feature} er ikke klar endnu.`);
 }
 
-
 export default function SignUpScreen() {
   const insets = useSafeAreaInsets();
   const { signUp } = useAuth();
   const emailRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
   const repeatRef = useRef<TextInputInstance>(null);
-  // The card slides down before moving on, and up when this screen is shown.
+
   const sheet = useSheetTransition();
 
-  // Back to "Log ind", which is the screen underneath (this one is opened from
-  // it). dismissTo goes back to it; if it isn't there, it opens it instead.
   const goToLogin = () => sheet.leave(() => router.dismissTo("/log-ind"));
 
   const [fullName, setFullName] = useState("");
@@ -66,7 +63,7 @@ export default function SignUpScreen() {
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  // Set when the account is created but the e-mail must be confirmed first.
+
   const [sentTo, setSentTo] = useState<string | null>(null);
 
   const change = (setter: (value: string) => void) => (text: string) => {
@@ -79,19 +76,25 @@ export default function SignUpScreen() {
     const name = fullName.trim();
     const trimmedEmail = email.trim();
     if (!name) return setError("Skriv dit fulde navn.");
-    if (!EMAIL_PATTERN.test(trimmedEmail)) return setError("Indtast en gyldig e-mail.");
+    if (!EMAIL_PATTERN.test(trimmedEmail))
+      return setError("Indtast en gyldig e-mail.");
     if (password.length < MIN_PASSWORD_LENGTH) {
-      return setError(`Adgangskoden skal være mindst ${MIN_PASSWORD_LENGTH} tegn.`);
+      return setError(
+        `Adgangskoden skal være mindst ${MIN_PASSWORD_LENGTH} tegn.`,
+      );
     }
-    // Only checked in the app: the backend gets the password once.
-    if (password !== passwordRepeat) return setError("Adgangskoderne er ikke ens.");
-    if (!accepted) return setError("Du skal acceptere betingelserne for at oprette en konto.");
+
+    if (password !== passwordRepeat)
+      return setError("Adgangskoderne er ikke ens.");
+    if (!accepted)
+      return setError(
+        "Du skal acceptere betingelserne for at oprette en konto.",
+      );
 
     setError(null);
     setSubmitting(true);
     try {
       const result = await signUp(name, trimmedEmail, password);
-      // "signedIn": the app switches to the front page by itself (see _layout.tsx).
       if (result === "confirmEmail") {
         setSentTo(trimmedEmail);
         setSubmitting(false);
@@ -119,27 +122,37 @@ export default function SignUpScreen() {
           behavior={Platform.OS === "ios" ? "padding" : "height"}
         >
           <ScrollView
-            contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+            contentContainerStyle={[
+              styles.content,
+              { paddingBottom: insets.bottom + 24 },
+            ]}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             showsVerticalScrollIndicator={false}
           >
             {sentTo ? (
-              // The account is created; the user must click the link in the mail.
               <View>
                 <View style={styles.mailIcon}>
-                  <MailCheck size={30} color={colors.green} strokeWidth={1.75} />
+                  <MailCheck
+                    size={30}
+                    color={colors.green}
+                    strokeWidth={1.75}
+                  />
                 </View>
                 <Text style={styles.eyebrow}>NÆSTEN FÆRDIG</Text>
                 <Text style={styles.title}>Tjek din e-mail</Text>
                 <Text style={styles.body}>
-                  Vi har sendt et link til <Text style={styles.bold}>{sentTo}</Text>. Klik på det
-                  for at bekræfte din konto, og log så ind.
+                  Vi har sendt et link til{" "}
+                  <Text style={styles.bold}>{sentTo}</Text>. Klik på det for at
+                  bekræfte din konto, og log så ind.
                 </Text>
                 <Pressable
                   onPress={goToLogin}
                   accessibilityRole="button"
-                  style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
+                  style={({ pressed }) => [
+                    styles.primary,
+                    pressed && styles.pressed,
+                  ]}
                 >
                   <Text style={styles.primaryText}>Gå til log ind</Text>
                 </Pressable>
@@ -150,8 +163,14 @@ export default function SignUpScreen() {
                 <Text style={styles.title}>Opret en konto</Text>
 
                 <View style={styles.socials}>
-                  <SocialButton provider="google" onPress={() => comingSoon("Opret med Google")} />
-                  <SocialButton provider="apple" onPress={() => comingSoon("Opret med Apple")} />
+                  <SocialButton
+                    provider="google"
+                    onPress={() => comingSoon("Opret med Google")}
+                  />
+                  <SocialButton
+                    provider="apple"
+                    onPress={() => comingSoon("Opret med Apple")}
+                  />
                 </View>
 
                 <View style={styles.divider}>
@@ -193,7 +212,9 @@ export default function SignUpScreen() {
                   onSubmitEditing={() => passwordRef.current?.focus()}
                 />
 
-                <Text style={[styles.label, styles.labelSpacing]}>Adgangskode</Text>
+                <Text style={[styles.label, styles.labelSpacing]}>
+                  Adgangskode
+                </Text>
                 <TextInput
                   ref={passwordRef}
                   style={styles.input}
@@ -203,7 +224,6 @@ export default function SignUpScreen() {
                   placeholderTextColor={colors.textMuted}
                   secureTextEntry
                   autoCapitalize="none"
-                  // "new-password" lets the phone suggest a strong password.
                   autoComplete="new-password"
                   textContentType="newPassword"
                   returnKeyType="next"
@@ -211,7 +231,9 @@ export default function SignUpScreen() {
                   onSubmitEditing={() => repeatRef.current?.focus()}
                 />
 
-                <Text style={[styles.label, styles.labelSpacing]}>Gentag adgangskode</Text>
+                <Text style={[styles.label, styles.labelSpacing]}>
+                  Gentag adgangskode
+                </Text>
                 <TextInput
                   ref={repeatRef}
                   style={styles.input}
@@ -221,7 +243,6 @@ export default function SignUpScreen() {
                   placeholderTextColor={colors.textMuted}
                   secureTextEntry
                   autoCapitalize="none"
-                  // Also "new-password", so a suggested strong password fills both fields.
                   autoComplete="new-password"
                   textContentType="newPassword"
                   returnKeyType="go"
@@ -238,17 +259,28 @@ export default function SignUpScreen() {
                     aria-checked={accepted}
                     accessibilityLabel="Jeg accepterer handelsbetingelser og privatlivspolitik"
                     hitSlop={8}
-                    style={[styles.checkbox, accepted && styles.checkboxChecked]}
+                    style={[
+                      styles.checkbox,
+                      accepted && styles.checkboxChecked,
+                    ]}
                   >
-                    {accepted && <Check size={14} color={colors.white} strokeWidth={3} />}
+                    {accepted && (
+                      <Check size={14} color={colors.white} strokeWidth={3} />
+                    )}
                   </Pressable>
                   <Text style={styles.termsText}>
                     Jeg accepterer{" "}
-                    <Text style={styles.termsLink} onPress={() => comingSoon("Handelsbetingelser")}>
+                    <Text
+                      style={styles.termsLink}
+                      onPress={() => comingSoon("Handelsbetingelser")}
+                    >
                       handelsbetingelser
                     </Text>{" "}
                     og{" "}
-                    <Text style={styles.termsLink} onPress={() => comingSoon("Privatlivspolitik")}>
+                    <Text
+                      style={styles.termsLink}
+                      onPress={() => comingSoon("Privatlivspolitik")}
+                    >
                       privatlivspolitik
                     </Text>
                     .
@@ -266,7 +298,10 @@ export default function SignUpScreen() {
                   disabled={submitting}
                   accessibilityRole="button"
                   aria-busy={submitting}
-                  style={({ pressed }) => [styles.primary, (pressed || submitting) && styles.pressed]}
+                  style={({ pressed }) => [
+                    styles.primary,
+                    (pressed || submitting) && styles.pressed,
+                  ]}
                 >
                   {submitting ? (
                     <ActivityIndicator color={colors.white} />
@@ -276,8 +311,14 @@ export default function SignUpScreen() {
                 </Pressable>
 
                 <View style={styles.switch}>
-                  <Text style={styles.switchText}>Har du allerede en konto? </Text>
-                  <Pressable onPress={goToLogin} accessibilityRole="button" hitSlop={8}>
+                  <Text style={styles.switchText}>
+                    Har du allerede en konto?{" "}
+                  </Text>
+                  <Pressable
+                    onPress={goToLogin}
+                    accessibilityRole="button"
+                    hitSlop={8}
+                  >
                     <Text style={styles.switchLink}>Log ind</Text>
                   </Pressable>
                 </View>

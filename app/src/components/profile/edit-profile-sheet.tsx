@@ -16,7 +16,7 @@ import type { UpdateProfileInput, UserProfile } from "@/hooks/use-profile";
 import { ApiError, NetworkError } from "@/lib/api";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** Digits, spaces, + and - only, e.g. "+45 20 30 40 50". */
+
 const PHONE_PATTERN = /^\+?[\d\s-]{6,20}$/;
 
 type Props = {
@@ -25,15 +25,12 @@ type Props = {
   profile: UserProfile | null;
   email: string;
   onSave: (input: UpdateProfileInput) => Promise<void>;
-  /** emailChanged: a new e-mail was typed, so Supabase mailed a confirmation. */
   onSaved: (emailChanged: boolean) => void;
 };
 
-/** "Rediger oplysninger" bottom sheet for name, e-mail and phone. */
 export function EditProfileSheet({ visible, ...props }: Props) {
   return (
     <PopupSheet visible={visible} onClose={props.onClose} avoidKeyboard>
-      {/* Mounted only while open, so the fields start from the saved values. */}
       {visible && <EditProfileForm {...props} />}
     </PopupSheet>
   );
@@ -65,7 +62,8 @@ function EditProfileForm({
       phone: phone.trim(),
     };
     if (!trimmed.fullName) return setError("Skriv dit fulde navn.");
-    if (!EMAIL_PATTERN.test(trimmed.email)) return setError("Indtast en gyldig e-mail.");
+    if (!EMAIL_PATTERN.test(trimmed.email))
+      return setError("Indtast en gyldig e-mail.");
     if (trimmed.phone && !PHONE_PATTERN.test(trimmed.phone)) {
       return setError("Indtast et gyldigt telefonnummer.");
     }
@@ -165,7 +163,10 @@ function EditProfileForm({
         disabled={saving}
         accessibilityRole="button"
         aria-busy={saving}
-        style={({ pressed }) => [styles.save, (pressed || saving) && styles.pressed]}
+        style={({ pressed }) => [
+          styles.save,
+          (pressed || saving) && styles.pressed,
+        ]}
       >
         {saving ? (
           <ActivityIndicator color={colors.white} />

@@ -14,7 +14,6 @@ const STATUS = {
   tabt: { label: "TABT", color: colors.red },
 } as const;
 
-/** Green FUNDET / red TABT pill. */
 export function StatusBadge({
   status,
   style,

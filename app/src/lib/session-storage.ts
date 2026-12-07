@@ -9,12 +9,10 @@ export type Session = {
   user: { id: string; email: string };
 };
 
-/** A session plus when its access token stops working (ms since 1970). */
 export type StoredSession = Session & { expiresAt: number };
 
 const KEY = "hittegods.session";
 
-// SecureStore (Keychain / Keystore) doesn't exist on web, so use localStorage there.
 const storage = {
   get: async (): Promise<string | null> => {
     if (Platform.OS !== "web") return SecureStore.getItemAsync(KEY);

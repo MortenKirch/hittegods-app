@@ -29,21 +29,23 @@ const STATUS_FILTERS: { value: ItemFilters["status"]; label: string }[] = [
   { value: "fundet", label: "Fundet" },
 ];
 
-/** How many items are fetched at a time while scrolling. */
 const PAGE_SIZE = 10;
 
 export default function GenstandeScreen() {
   const [newestFirst, setNewestFirst] = useState(true);
-  // Shared with the "Filtre" screen, so the status chips here and there agree.
-  // The search text is shared, so the front page's search can fill it in.
-  const { filters, setFilters, search: query, setSearch: setQuery } = useItemFilters();
+
+  const {
+    filters,
+    setFilters,
+    search: query,
+    setSearch: setQuery,
+  } = useItemFilters();
   const { current: organization } = useOrganization();
   const status = filters.status;
-  const setStatus = (value: ItemFilters["status"]) => setFilters({ ...filters, status: value });
+  const setStatus = (value: ItemFilters["status"]) =>
+    setFilters({ ...filters, status: value });
   const filterCount = countFilters(filters);
 
-  // Filtering, searching and sorting happen in the backend, so they also
-  // cover the items that haven't been fetched yet.
   const search = useDebouncedValue(query);
   const { items, total, loading, loadingMore, error, loadMore, reload } =
     useItemList(
@@ -51,8 +53,9 @@ export default function GenstandeScreen() {
         ...filtersToQuery(filters),
         search,
         sort: newestFirst ? "newest" : "oldest",
-        // With an organization chosen, only the items inside its area.
-        organization: organization.id === NETWORK.id ? undefined : organization.id,
+
+        organization:
+          organization.id === NETWORK.id ? undefined : organization.id,
       },
       PAGE_SIZE,
     );
@@ -145,7 +148,6 @@ export default function GenstandeScreen() {
       )}
       ItemSeparatorComponent={Separator}
       ListHeaderComponent={header}
-      // Fetch the next 10 when the user is half a screen from the bottom.
       onEndReached={loadMore}
       onEndReachedThreshold={0.5}
       ListFooterComponent={
@@ -185,7 +187,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingTop: 28,
-    // Leave room for the raised camera button in the tab bar.
+
     paddingBottom: 56,
   },
   header: {
