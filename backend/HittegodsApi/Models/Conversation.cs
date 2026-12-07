@@ -1,6 +1,6 @@
 namespace HittegodsApi.Models;
 
-// One conversation in the inbox (GET /conversations).
+
 public class ConversationSummary
 {
     public Guid Id { get; set; }
@@ -16,7 +16,6 @@ public class ConversationSummary
     public int Unread { get; set; }                // messages to me that I haven't read
 }
 
-// One conversation with all its messages (GET /conversations/{id}).
 public class ConversationDetail
 {
     public Guid Id { get; set; }
@@ -28,7 +27,7 @@ public class ConversationDetail
     public List<ChatMessage> Messages { get; set; } = [];
 }
 
-// One message, as the app shows it.
+
 public class ChatMessage
 {
     public Guid Id { get; set; }
@@ -38,13 +37,11 @@ public class ChatMessage
     public DateTimeOffset? ReadAt { get; set; }    // when the other person read it, or null
 }
 
-// What the app sends to POST /conversations: the item to write about.
 public class StartConversationRequest
 {
     public Guid ItemId { get; set; }
 }
 
-// What the app sends to POST /conversations/{id}/messages.
 public class SendMessageRequest
 {
     public string Body { get; set; } = "";

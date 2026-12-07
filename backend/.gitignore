@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Settings for the server (contains the Supabase secret key). Never in Git.
+HittegodsApi/appsettings.Production.json
