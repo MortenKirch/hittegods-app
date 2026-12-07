@@ -113,8 +113,6 @@ export default function FiltersScreen() {
     }
   };
 
-  // --- Cities ---------------------------------------------------------------
-
   const q = citySearch.trim().toLowerCase();
   const matchingCities = cities.filter(
     (city) =>
@@ -122,7 +120,6 @@ export default function FiltersScreen() {
       city.name.toLowerCase().includes(q) ||
       city.postalCodes?.some((code) => code.startsWith(q)),
   );
-  // Chosen cities are always shown first, even when they don't match the search.
   const shownCities = [
     ...draft.cities.map((name) => ({ name })),
     ...matchingCities.filter((city) => !draft.cities.includes(city.name)),

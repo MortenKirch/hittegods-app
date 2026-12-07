@@ -26,7 +26,7 @@ const DESCRIPTION_MAX = 160;
 const STATUS_OPTIONS: {
   value: ItemStatus;
   label: string;
-  /** Background and text colour when selected. */
+
   color: string;
   textColor: string;
 }[] = [
@@ -39,7 +39,6 @@ const STATUS_OPTIONS: {
   },
 ];
 
-/** Describe the item: lost/found, title, category and optional features. */
 export default function DescribeItemScreen() {
   const { draft, updateDraft } = useCreateItemDraft();
   const [categoryOpen, setCategoryOpen] = useState(false);
@@ -146,7 +145,9 @@ export default function DescribeItemScreen() {
           <View role="radiogroup" style={[styles.field, styles.dropdown]}>
             {categories.length === 0 && (
               <Text style={[styles.categoryRow, styles.categoryText]}>
-                {categoriesError ? "Kunne ikke hente kategorier." : "Henter kategorier…"}
+                {categoriesError
+                  ? "Kunne ikke hente kategorier."
+                  : "Henter kategorier…"}
               </Text>
             )}
             {categories.map(({ id, name: category }, i) => {
