@@ -1,11 +1,23 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ArrowLeft } from "lucide-react-native";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ArrowLeft, KeyRound } from "lucide-react-native";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { OrganizationAvatar } from "@/components/layout/organization-avatar";
+import { JoinCodeSheet } from "@/components/organization/join-code-sheet";
 import { colors, fonts } from "@/constants/theme";
+import { useNotifications } from "@/context/notifications";
 import {
   canCustomize,
   NETWORK,
@@ -13,12 +25,17 @@ import {
   useOrganization,
   type Organization,
 } from "@/context/organization";
+import { ApiError } from "@/lib/api";
+import type { MyInvitation } from "@/lib/invitations-api";
+import { initials } from "@/lib/utils";
 
 export default function OrganizationsScreen() {
   const insets = useSafeAreaInsets();
   const memberships = useOrganization().organizations.filter(
     (o) => o.id !== NETWORK.id,
   );
+  const { invitations } = useNotifications();
+  const [enteringCode, setEnteringCode] = useState(false);
 
   return (
     <View style={styles.screen}>
@@ -50,13 +67,129 @@ export default function OrganizationsScreen() {
           { paddingBottom: insets.bottom + 24 },
         ]}
         renderItem={({ item }) => <OrganizationRow organization={item} />}
+        ListHeaderComponent={
+          <View style={styles.invitations}>
+            <Pressable
+              onPress={() => setEnteringCode(true)}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.card, styles.codeButton, pressed && styles.pressed]}
+            >
+              <KeyRound size={18} color={colors.ink} strokeWidth={2} />
+              <Text style={styles.codeButtonText}>Tilmeld med kode</Text>
+            </Pressable>
+
+            {invitations.length > 0 && (
+              <>
+                <Text style={styles.sectionTitle}>Invitationer</Text>
+                {invitations.map((invitation) => (
+                  <InvitationCard key={invitation.id} invitation={invitation} />
+                ))}
+                {memberships.length > 0 && (
+                  <Text style={styles.sectionTitle}>Dine organisationer</Text>
+                )}
+              </>
+            )}
+          </View>
+        }
         ListEmptyComponent={
-          <Text style={styles.empty}>
-            Du er ikke medlem af nogen organisationer endnu. Har du fået et
-            invitationslink, så åbn det for at blive medlem.
-          </Text>
+          invitations.length > 0 ? undefined : (
+            <Text style={styles.empty}>
+              Du er ikke medlem af nogen organisationer endnu. Når en
+              organisation inviterer dig, kan du se invitationen her. Har du
+              fået en kode, så tryk på &quot;Tilmeld med kode&quot;.
+            </Text>
+          )
         }
       />
+
+      <JoinCodeSheet visible={enteringCode} onClose={() => setEnteringCode(false)} />
+    </View>
+  );
+}
+
+/** An invitation the user can accept or decline. */
+function InvitationCard({ invitation }: { invitation: MyInvitation }) {
+  const { answerInvitation } = useNotifications();
+  const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
+
+  const answer = async (accept: boolean) => {
+    setBusy(accept ? "accept" : "decline");
+    try {
+      await answerInvitation(invitation.id, accept);
+    } catch (e) {
+      setBusy(null);
+      Alert.alert(
+        "Det lykkedes ikke",
+        // 404: cancelled, expired or already answered.
+        e instanceof ApiError && e.status === 404
+          ? "Invitationen findes ikke længere."
+          : "Prøv igen om lidt.",
+      );
+    }
+  };
+
+  // The avatar shows the logo, or the initials on the organization's color.
+  const organization: Organization = {
+    id: invitation.organizationId,
+    name: invitation.organizationName,
+    initials: initials(invitation.organizationName),
+    color: invitation.primaryColor ?? colors.brownDark,
+    logoUrl: invitation.logoUrl,
+  };
+
+  return (
+    <View style={[styles.card, styles.invitationCard]}>
+      <View style={styles.invitationTop}>
+        <OrganizationAvatar organization={organization} size={52} />
+        <View style={styles.cardText}>
+          <Text style={styles.name} numberOfLines={1}>
+            {invitation.organizationName}
+          </Text>
+          <Text style={styles.meta} numberOfLines={2}>
+            {invitation.invitedByName
+              ? `${invitation.invitedByName} har inviteret dig som medlem`
+              : "Du er inviteret som medlem"}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.invitationButtons}>
+        <Pressable
+          onPress={() => answer(false)}
+          disabled={busy !== null}
+          accessibilityRole="button"
+          accessibilityLabel={`Afvis invitationen fra ${invitation.organizationName}`}
+          style={({ pressed }) => [
+            styles.button,
+            styles.invitationButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          {busy === "decline" ? (
+            <ActivityIndicator color={colors.ink} />
+          ) : (
+            <Text style={styles.buttonText}>Afvis</Text>
+          )}
+        </Pressable>
+        <Pressable
+          onPress={() => answer(true)}
+          disabled={busy !== null}
+          accessibilityRole="button"
+          accessibilityLabel={`Accepter invitationen fra ${invitation.organizationName}`}
+          style={({ pressed }) => [
+            styles.button,
+            styles.invitationButton,
+            styles.acceptButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          {busy === "accept" ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={[styles.buttonText, styles.acceptText]}>Accepter</Text>
+          )}
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -205,6 +338,47 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sansBold,
     fontSize: 13,
     color: colors.ink,
+  },
+  codeButton: {
+    justifyContent: "center",
+    gap: 8,
+  },
+  codeButtonText: {
+    fontFamily: fonts.sansBold,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  invitations: {
+    gap: 10,
+    marginBottom: 10,
+  },
+  sectionTitle: {
+    marginTop: 4,
+    fontFamily: fonts.sansMedium,
+    fontSize: 16,
+    color: colors.ink,
+  },
+  invitationCard: {
+    flexDirection: "column",
+    alignItems: "stretch",
+  },
+  invitationTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  invitationButtons: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  invitationButton: {
+    flex: 1,
+  },
+  acceptButton: {
+    backgroundColor: colors.brownLight,
+  },
+  acceptText: {
+    color: colors.white,
   },
   empty: {
     marginTop: 24,

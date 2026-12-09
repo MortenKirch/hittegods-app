@@ -89,6 +89,8 @@ type OrganizationContextValue = {
   setCurrentId: (id: string) => void;
 
   updateOrganization: (id: string, form: FormData) => Promise<void>;
+  /** Fetches the user's organizations again, e.g. after joining one. */
+  reload: () => void;
 };
 
 const OrganizationContext = createContext<OrganizationContextValue | null>(
@@ -100,16 +102,15 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const [memberships, setMemberships] = useState<Organization[]>([]);
   const [currentId, setCurrentId] = useState(NETWORK.id);
 
-  useEffect(() => {
-    if (!isSignedIn) return;
-    let current = true;
+  const reload = useCallback(() => {
     authRequest<ApiOrganization[]>("/me/organizations")
-      .then((orgs) => current && setMemberships(orgs.map(toOrganization)))
+      .then((orgs) => setMemberships(orgs.map(toOrganization)))
       .catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, [isSignedIn, authRequest]);
+  }, [authRequest]);
+
+  useEffect(() => {
+    if (isSignedIn) reload();
+  }, [isSignedIn, reload]);
 
   const updateOrganization = useCallback(
     async (id: string, form: FormData) => {
@@ -128,8 +129,8 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     const organizations = [NETWORK, ...(isSignedIn ? memberships : [])];
 
     const current = organizations.find((o) => o.id === currentId) ?? NETWORK;
-    return { organizations, current, setCurrentId, updateOrganization };
-  }, [isSignedIn, memberships, currentId, updateOrganization]);
+    return { organizations, current, setCurrentId, updateOrganization, reload };
+  }, [isSignedIn, memberships, currentId, updateOrganization, reload]);
 
   return <OrganizationContext value={value}>{children}</OrganizationContext>;
 }

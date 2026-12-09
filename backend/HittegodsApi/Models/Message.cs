@@ -1,7 +1,5 @@
 namespace HittegodsApi.Models;
 
-// A row from the messages table: one message in a conversation.
-// C# names become the table's column names automatically: SenderId ↔ sender_id.
 public class Message
 {
     public Guid Id { get; set; }

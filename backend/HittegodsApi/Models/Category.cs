@@ -1,6 +1,5 @@
 namespace HittegodsApi.Models;
 
-
 public class Category
 {
     public short Id { get; set; }

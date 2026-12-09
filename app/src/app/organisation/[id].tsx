@@ -1,14 +1,13 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ArrowLeft, Share2 } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { ArrowLeft, UserPlus } from "lucide-react-native";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -18,6 +17,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ItemCard } from "@/components/items/item-card";
 import { OrganizationAvatar } from "@/components/layout/organization-avatar";
 import { AppearanceTab } from "@/components/organization/appearance-tab";
+import { InviteMemberSheet } from "@/components/organization/invite-member-sheet";
+import { JoinLinkCard } from "@/components/organization/join-link-card";
 import { ManageItemSheet } from "@/components/items/manage-item-sheet";
 import { colors, fonts } from "@/constants/theme";
 import { useAuth } from "@/context/auth";
@@ -31,7 +32,7 @@ import {
 import type { Item } from "@/lib/items-api";
 import { brandFrom } from "@/hooks/use-brand";
 import { useItemList } from "@/hooks/use-item-list";
-import { ApiError } from "@/lib/api";
+import type { PendingInvitation } from "@/lib/invitations-api";
 import { initials } from "@/lib/utils";
 
 type Tab = "overblik" | "genstande" | "medlemmer" | "udseende";
@@ -267,100 +268,161 @@ type Member = {
 function MembersTab({ organization }: { organization: Organization }) {
   const { authRequest } = useAuth();
   const [members, setMembers] = useState<Member[] | null>(null);
+  const [pending, setPending] = useState<PendingInvitation[]>([]);
   const [error, setError] = useState(false);
-  const [sharing, setSharing] = useState(false);
+  const [inviting, setInviting] = useState(false);
+
+  const loadPending = useCallback(() => {
+    authRequest<PendingInvitation[]>(
+      `/organizations/${organization.id}/invitations`,
+    )
+      .then(setPending)
+      .catch(() => {});
+  }, [authRequest, organization.id]);
 
   useEffect(() => {
     let current = true;
     authRequest<Member[]>(`/organizations/${organization.id}/members`)
       .then((result) => current && setMembers(result))
       .catch(() => current && setError(true));
+    loadPending();
     return () => {
       current = false;
     };
-  }, [authRequest, organization.id]);
+  }, [authRequest, organization.id, loadPending]);
 
-  // Makes a new organization link (anyone with it can join as a member, for
-  // 7 days) and opens the phone's share menu: Beskeder, Mail, kopier, …
-  const shareInvitation = async () => {
-    setSharing(true);
-    try {
-      const invitation = await authRequest<{ link: string }>(
-        `/organizations/${organization.id}/invitations`,
-        { method: "POST", body: { role: "member", expiresInDays: 7 } },
-      );
-      await Share.share({
-        message: `Bliv medlem af ${organization.name} på Hittegodscentralen: ${invitation.link}`,
-      });
-    } catch (e) {
-      Alert.alert(
-        "Kunne ikke lave et invitationslink",
-        e instanceof ApiError ? e.message : "Prøv igen om lidt.",
-      );
-    } finally {
-      setSharing(false);
-    }
+  const invited = (email: string) => {
+    setInviting(false);
+    loadPending();
+    Alert.alert("Invitation sendt", `${email} kan nu se invitationen i appen.`);
   };
 
+  const cancel = (invitation: PendingInvitation) =>
+    Alert.alert(
+      "Annuller invitation",
+      `Vil du annullere invitationen til ${invitation.email}?`,
+      [
+        { text: "Behold", style: "cancel" },
+        {
+          text: "Annuller invitation",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await authRequest(
+                `/organizations/${organization.id}/invitations/${invitation.id}`,
+                { method: "DELETE" },
+              );
+            } catch {
+              Alert.alert("Det lykkedes ikke", "Prøv igen om lidt.");
+            }
+            loadPending();
+          },
+        },
+      ],
+    );
+
   return (
-    <FlatList
-      data={members ?? []}
-      keyExtractor={(member) => member.userId}
-      contentContainerStyle={styles.tabContent}
-      ListHeaderComponent={
-        <Pressable
-          onPress={shareInvitation}
-          disabled={sharing}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.card,
-            styles.action,
-            (pressed || sharing) && styles.pressed,
-          ]}
-        >
-          {sharing ? (
-            <ActivityIndicator color={colors.brownLight} />
-          ) : (
-            <View style={styles.actionRow}>
-              <Share2 size={18} color={colors.ink} strokeWidth={2} />
-              <Text style={styles.actionText}>Del invitationslink</Text>
+    <>
+      <FlatList
+        data={members ?? []}
+        keyExtractor={(member) => member.userId}
+        contentContainerStyle={styles.tabContent}
+        ListHeaderComponent={
+          <View style={styles.membersHeader}>
+            <Pressable
+              onPress={() => setInviting(true)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.card,
+                styles.action,
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.actionRow}>
+                <UserPlus size={18} color={colors.ink} strokeWidth={2} />
+                <Text style={styles.actionText}>Inviter medlem</Text>
+              </View>
+            </Pressable>
+
+            <JoinLinkCard organization={organization} />
+
+            {pending.length > 0 && (
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>Afventer svar</Text>
+                {pending.map((invitation, i) => (
+                  <View
+                    key={invitation.id}
+                    style={[styles.pendingRow, i > 0 && styles.divider]}
+                  >
+                    <View style={styles.headerText}>
+                      <Text style={styles.memberName} numberOfLines={1}>
+                        {invitation.email}
+                      </Text>
+                      <Text style={styles.muted}>
+                        Inviteret{" "}
+                        {new Date(invitation.createdAt).toLocaleDateString(
+                          "da-DK",
+                        )}
+                      </Text>
+                    </View>
+                    <Pressable
+                      onPress={() => cancel(invitation)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Annuller invitationen til ${invitation.email}`}
+                      hitSlop={10}
+                    >
+                      <Text style={styles.cancelText}>Annuller</Text>
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        }
+        renderItem={({ item }) => (
+          <View style={[styles.card, styles.memberRow]}>
+            <View
+              style={[
+                styles.memberAvatar,
+                { backgroundColor: organization.color },
+              ]}
+            >
+              <Text style={styles.memberInitials}>
+                {initials(item.fullName ?? "?")}
+              </Text>
             </View>
-          )}
-        </Pressable>
-      }
-      renderItem={({ item }) => (
-        <View style={[styles.card, styles.memberRow]}>
-          <View
-            style={[
-              styles.memberAvatar,
-              { backgroundColor: organization.color },
-            ]}
-          >
-            <Text style={styles.memberInitials}>
-              {initials(item.fullName ?? "?")}
-            </Text>
+            <View style={styles.headerText}>
+              <Text style={styles.memberName}>
+                {item.fullName || "Uden navn"}
+              </Text>
+              <Text style={styles.muted}>
+                Medlem siden{" "}
+                {new Date(item.joinedAt).toLocaleDateString("da-DK")}
+              </Text>
+            </View>
+            <Text style={styles.memberRole}>{ROLE_LABELS[item.role]}</Text>
           </View>
-          <View style={styles.headerText}>
-            <Text style={styles.memberName}>
-              {item.fullName || "Uden navn"}
+        )}
+        ListEmptyComponent={
+          error ? (
+            <Text style={[styles.status, styles.muted]}>
+              Kunne ikke hente medlemmerne.
             </Text>
-            <Text style={styles.muted}>
-              Medlem siden {new Date(item.joinedAt).toLocaleDateString("da-DK")}
-            </Text>
-          </View>
-          <Text style={styles.memberRole}>{ROLE_LABELS[item.role]}</Text>
-        </View>
-      )}
-      ListEmptyComponent={
-        error ? (
-          <Text style={[styles.status, styles.muted]}>
-            Kunne ikke hente medlemmerne.
-          </Text>
-        ) : (
-          <ActivityIndicator style={styles.status} color={colors.brownLight} />
-        )
-      }
-    />
+          ) : (
+            <ActivityIndicator
+              style={styles.status}
+              color={colors.brownLight}
+            />
+          )
+        }
+      />
+      <InviteMemberSheet
+        organization={organization}
+        visible={inviting}
+        onClose={() => setInviting(false)}
+        onInvited={invited}
+      />
+    </>
   );
 }
 
@@ -479,6 +541,20 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sansBold,
     fontSize: 14,
     color: colors.ink,
+  },
+  membersHeader: {
+    gap: 10,
+  },
+  pendingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+  },
+  cancelText: {
+    fontFamily: fonts.sansBold,
+    fontSize: 12,
+    color: colors.copper,
   },
   memberRow: {
     flexDirection: "row",

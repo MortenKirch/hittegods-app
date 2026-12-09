@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import {
   Bell,
   ChevronRight,
+  Building2,
   LayoutGrid,
   MessageSquareText,
   Trash2,
@@ -16,6 +17,7 @@ import {
   useNotifications,
   type SavedNotification,
 } from "@/context/notifications";
+import type { MyInvitation } from "@/lib/invitations-api";
 import { timeAgo, type ConversationSummary } from "@/lib/messages-api";
 
 type Props = {
@@ -71,9 +73,23 @@ function fromSaved(n: SavedNotification): Entry {
   };
 }
 
+function fromInvitation(i: MyInvitation, open: () => void): Entry {
+  return {
+    key: `invitation-${i.id}`,
+    time: i.createdAt,
+    title: `Invitation fra ${i.organizationName}`,
+    body: i.invitedByName
+      ? `${i.invitedByName} har inviteret dig. Tryk for at svare.`
+      : "Du er inviteret som medlem. Tryk for at svare.",
+    Icon: Building2,
+    tone: TONES.orange,
+    onPress: open,
+  };
+}
+
 export function NotificationsSheet({ visible, onClose }: Props) {
   const { unreadConversations } = useConversationsContext();
-  const { notifications, markAllRead } = useNotifications();
+  const { notifications, invitations, markAllRead } = useNotifications();
 
   const close = () => {
     if (notifications.length > 0) markAllRead();
@@ -85,6 +101,13 @@ export function NotificationsSheet({ visible, onClose }: Props) {
       fromConversation(c, () => {
         close();
         router.push({ pathname: "/besked/[id]", params: { id: c.id } });
+      }),
+    ),
+    // Answered on "Mine organisationer", where the invitations are listed.
+    ...invitations.map((i) =>
+      fromInvitation(i, () => {
+        close();
+        router.push("/organisationer");
       }),
     ),
     ...notifications.map(fromSaved),

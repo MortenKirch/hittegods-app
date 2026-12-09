@@ -23,10 +23,16 @@ export function AppHeader() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const { unreadConversations, refresh } = useConversationsContext();
-  const { notifications, refresh: refreshNotifications } = useNotifications();
+  const {
+    notifications,
+    invitations,
+    refresh: refreshNotifications,
+  } = useNotifications();
 
   const hasNotifications =
-    unreadConversations.length > 0 || notifications.length > 0;
+    unreadConversations.length > 0 ||
+    notifications.length > 0 ||
+    invitations.length > 0;
 
   const openNotifications = () => {
     // Get the newest before showing them.

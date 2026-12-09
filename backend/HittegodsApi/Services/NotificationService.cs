@@ -3,10 +3,6 @@ using HittegodsApi.Models;
 
 namespace HittegodsApi.Services;
 
-// Gemte notifikationer (tabellen notifications).
-// Bruger secret key, så hver metode filtrerer selv på brugerens id.
-// The secret-key client is only created when a method runs, so services that
-// use this one keep working without the key (only notifications fail).
 public class NotificationService(IHttpClientFactory httpClients)
 {
     private HttpClient Http => httpClients.CreateClient("SupabaseAdmin");
@@ -14,7 +10,6 @@ public class NotificationService(IHttpClientFactory httpClients)
     private static readonly JsonSerializerOptions SnakeCase =
         new(JsonSerializerDefaults.Web) { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
-    // The user's unread notifications, newest first.
     public async Task<List<Notification>> GetUnreadAsync(Guid userId)
     {
         using var response = await Http.GetAsync(
@@ -24,7 +19,6 @@ public class NotificationService(IHttpClientFactory httpClients)
         return await response.Content.ReadFromJsonAsync<List<Notification>>(SnakeCase) ?? [];
     }
 
-    // Marks all the user's notifications as seen.
     public async Task MarkAllReadAsync(Guid userId)
     {
         using var request = new HttpRequestMessage(
@@ -34,7 +28,6 @@ public class NotificationService(IHttpClientFactory httpClients)
         await ThrowIfFailed(response, "Markering af notifikationer som set");
     }
 
-    // Saves one notification per user. Does nothing for an empty list.
     public async Task CreateAsync(IEnumerable<Guid> userIds, string type, string title, string body, Guid itemId)
     {
         var rows = userIds.Distinct()

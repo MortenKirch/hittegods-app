@@ -6,11 +6,9 @@ namespace HittegodsApi.Services;
 
 public class CategoryService(HttpClient http)
 {
-    // Supabase svarer med snake_case (user_created), C# bruger UserCreated
     private static readonly JsonSerializerOptions SnakeCase =
         new(JsonSerializerDefaults.Web) { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
-    // Alle kategorier, sorteret efter id (samme rækkefølge som i databasen).
     public async Task<List<Category>> GetCategoriesAsync(string accessToken)
     {
         using var request = new HttpRequestMessage(

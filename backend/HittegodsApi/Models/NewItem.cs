@@ -1,12 +1,5 @@
 namespace HittegodsApi.Models;
 
-// The columns sent to Supabase when a new row is created in the items table.
-// C# names become the table's column names automatically: CategoryId ↔ category_id.
-//
-// Properties that are null are left out of the request completely, so the
-// database fills in its own default value for that column (for example
-// expires_at, status and created_at). That's also why there is no Id: the
-// database creates it.
 public class NewItem
 {
     public Guid UserId { get; set; }
@@ -24,5 +17,5 @@ public class NewItem
     public DateTimeOffset OccurredAt { get; set; }
     public DateTimeOffset? ExpiresAt { get; set; }
     public bool IsPublic { get; set; } = true;
-    public Guid? CreatedInOrganizationId { get; set; }  // null = not in an organization
+    public Guid? CreatedInOrganizationId { get; set; }
 }

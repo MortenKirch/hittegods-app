@@ -30,14 +30,12 @@ public class AuthController(AuthService auth) : ControllerBase
         return Ok(session);
     }
 
-    // POST /auth/register: creates a new account.
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest request)
     {
         var fullName = request.FullName.Trim();
         var email = request.Email.Trim();
 
-        // BadRequest = status 400: something required is missing or wrong.
         if (fullName.Length == 0)
             return BadRequest(new { message = "Skriv dit fulde navn" });
         if (request.Password.Length < 8)
@@ -45,12 +43,6 @@ public class AuthController(AuthService auth) : ControllerBase
 
         var result = await auth.RegisterAsync(fullName, email, request.Password);
 
-        // Each outcome gets its own status code, so the app can show the right message:
-        //   200 Ok        = created and logged in (the session is sent back, like /auth/login)
-        //   202 Accepted  = created, but the user must confirm their e-mail first
-        //   409 Conflict  = the e-mail is already used by another account
-        //   422 Unprocessable = the password is too weak
-        //   400 BadRequest    = something else is wrong, e.g. the e-mail
         return result.Status switch
         {
             RegisterStatus.SignedIn => Ok(result.Session),

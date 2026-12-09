@@ -74,6 +74,7 @@ function RootStack() {
         <Stack.Screen name="organisationer" />
         <Stack.Screen name="organisation/[id]" />
         <Stack.Screen name="besked/[id]" />
+        <Stack.Screen name="join/[code]" options={{ presentation: "modal" }} />
       </Stack.Protected>
 
       <Stack.Protected guard={!isSignedIn} redirectTo="/">
