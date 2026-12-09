@@ -120,23 +120,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "rgba(42, 26, 18, 0.65)",
   },
-  retake: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    height: 46,
-    marginTop: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-  },
-  retakeText: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 14,
-    color: colors.ink,
-  },
   footer: {
     flexDirection: "row",
     gap: 10,

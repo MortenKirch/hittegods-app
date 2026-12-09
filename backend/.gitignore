@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Settings for the server (contains the Supabase secret key). Never in Git.
 HittegodsApi/appsettings.Production.json
+
+# Personal test requests (contain login details). Never in Git.
+HittegodsApi/HittegodsApi.http

@@ -6,7 +6,7 @@ const API_PORT = 5096;
 
 const devMachine = Constants.expoConfig?.hostUri?.split(":")[0];
 
-export const API_URL =
+const API_URL =
   process.env.EXPO_PUBLIC_API_URL ??
   (Device.isDevice && devMachine
     ? `http://${devMachine}:${API_PORT}`

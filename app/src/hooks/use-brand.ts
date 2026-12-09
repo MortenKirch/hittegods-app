@@ -4,7 +4,7 @@ import { colors } from "@/constants/theme";
 import { useOrganization } from "@/context/organization";
 import { darken, lighten, mix, textColorOn } from "@/lib/colors";
 
-export type Brand = {
+type Brand = {
   headerFrom: string;
   headerTo: string;
   navFrom: string;

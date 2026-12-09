@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { useAuth } from "@/context/auth";
 
-export type Category = {
+type Category = {
   id: number;
   name: string;
 };

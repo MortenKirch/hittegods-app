@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors, fonts } from "@/constants/theme";
 
-export const CREATE_STEP_COUNT = 5;
+const CREATE_STEP_COUNT = 5;
 
 export function CreateStepHeader({ step }: { step: number }) {
   const insets = useSafeAreaInsets();
