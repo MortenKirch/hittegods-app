@@ -45,8 +45,15 @@ function errorMessage(text: string, status: number) {
     const data = JSON.parse(text);
     if (data?.message) return String(data.message);
     if (data?.errors) {
-      const details = Object.entries(data.errors as Record<string, string[]>)
-        .map(([field, problems]) => `${field}: ${problems.join(", ")}`)
+      const errors = Object.entries(
+        data.errors as Record<string, string | string[]>,
+      );
+      // Our own form errors: { field: "Danish message" }, ready to show as is.
+      if (errors.every(([, problem]) => typeof problem === "string")) {
+        return errors.map(([, problem]) => problem).join("\n");
+      }
+      const details = errors
+        .map(([field, problems]) => `${field}: ${[problems].flat().join(", ")}`)
         .join("\n");
       return `${data.title ?? "Ugyldige data"}\n${details}`;
     }

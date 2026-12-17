@@ -34,8 +34,12 @@ function signUpErrorMessage(error: unknown) {
     return "Kan ikke få forbindelse til serveren. Prøv igen om lidt.";
   }
 
-  if (error instanceof ApiError && [400, 409, 422].includes(error.status)) {
-    return `${error.message}.`;
+  // The backend answers these with a Danish message meant for the user.
+  if (
+    error instanceof ApiError &&
+    [400, 409, 422, 429, 502].includes(error.status)
+  ) {
+    return error.message;
   }
   return "Noget gik galt. Prøv igen.";
 }
@@ -83,6 +87,8 @@ export default function SignUpScreen() {
         `Adgangskoden skal være mindst ${MIN_PASSWORD_LENGTH} tegn.`,
       );
     }
+    if (!/\p{Lu}/u.test(password))
+      return setError("Adgangskoden skal have mindst ét stort bogstav.");
 
     if (password !== passwordRepeat)
       return setError("Adgangskoderne er ikke ens.");
@@ -94,11 +100,9 @@ export default function SignUpScreen() {
     setError(null);
     setSubmitting(true);
     try {
-      const result = await signUp(name, trimmedEmail, password);
-      if (result === "confirmEmail") {
-        setSentTo(trimmedEmail);
-        setSubmitting(false);
-      }
+      await signUp(name, trimmedEmail, password);
+      setSentTo(trimmedEmail);
+      setSubmitting(false);
     } catch (e) {
       setError(signUpErrorMessage(e));
       setSubmitting(false);
@@ -220,7 +224,7 @@ export default function SignUpScreen() {
                   style={styles.input}
                   value={password}
                   onChangeText={change(setPassword)}
-                  placeholder={`Mindst ${MIN_PASSWORD_LENGTH} karakterer`}
+                  placeholder={`Mindst ${MIN_PASSWORD_LENGTH} tegn og ét stort bogstav`}
                   placeholderTextColor={colors.textMuted}
                   secureTextEntry
                   autoCapitalize="none"

@@ -23,6 +23,12 @@ builder.Services.AddHttpClient<AuthService>(ConfigureSupabaseHttp);
 builder.Services.AddHttpClient<UserService>(ConfigureSupabaseHttp);
 builder.Services.AddHttpClient<ItemService>(ConfigureSupabaseHttp);
 builder.Services.AddHttpClient<CategoryService>(ConfigureSupabaseHttp);
+builder.Services.AddHttpClient<AuthMailService>(ConfigureSupabaseHttp);
+
+// Our own account mails (Resend), so they come from info@ instead of Supabase.
+builder.Services.AddSingleton<HittegodsApi.Mail.MailTemplates>();
+builder.Services.AddHttpClient<HittegodsApi.Mail.MailSender>();
+builder.Services.AddSingleton<RateLimiter>();
 
 void ConfigureSupabaseAdminHttp(HttpClient client)
 {

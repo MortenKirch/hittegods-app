@@ -31,11 +31,10 @@ type AuthContextValue = {
 
   signIn: (email: string, password: string) => Promise<void>;
 
-  signUp: (
-    fullName: string,
-    email: string,
-    password: string,
-  ) => Promise<"signedIn" | "confirmEmail">;
+  /** Creates the account. The backend mails a confirmation link; log in after confirming. */
+  signUp: (fullName: string, email: string, password: string) => Promise<void>;
+  /** Mails a reset link. Answers the same whether or not the e-mail has an account. */
+  requestPasswordReset: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
 
   authRequest: <T>(path: string, options?: RequestOptions) => Promise<T>;
@@ -132,15 +131,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         applySession(await saveSession(result));
       },
       signUp: async (fullName, email, password) => {
-        const result = await apiRequest<
-          Session | { confirmationRequired: true }
-        >("/auth/register", {
+        await apiRequest("/auth/signup", {
           method: "POST",
-          body: { fullName, email, password },
+          body: { fullName, email, password, source: "app" },
         });
-        if (!("accessToken" in result)) return "confirmEmail";
-        applySession(await saveSession(result));
-        return "signedIn";
+      },
+      requestPasswordReset: async (email) => {
+        await apiRequest("/auth/password-reset", {
+          method: "POST",
+          body: { email, source: "app" },
+        });
       },
       signOut: async () => {
         await clearSession();

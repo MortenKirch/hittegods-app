@@ -6,6 +6,7 @@ export default function AuthLayout() {
       <Stack.Screen name="velkommen" />
       <Stack.Screen name="log-ind" />
       <Stack.Screen name="opret-konto" />
+      <Stack.Screen name="glemt-adgangskode" />
     </Stack>
   );
 }

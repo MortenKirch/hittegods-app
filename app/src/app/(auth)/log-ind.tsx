@@ -31,10 +31,9 @@ function loginErrorMessage(error: unknown) {
   if (error instanceof NetworkError) {
     return "Kan ikke få forbindelse til serveren. Prøv igen om lidt.";
   }
-  if (
-    error instanceof ApiError &&
-    (error.status === 400 || error.status === 401)
-  ) {
+  // 401 carries the reason, e.g. that the e-mail isn't confirmed yet.
+  if (error instanceof ApiError && error.status === 401) return error.message;
+  if (error instanceof ApiError && error.status === 400) {
     return "Forkert e-mail eller adgangskode.";
   }
   return "Noget gik galt. Prøv igen.";
@@ -164,7 +163,14 @@ export default function LoginScreen() {
             />
 
             <Pressable
-              onPress={() => comingSoon("Nulstil adgangskode")}
+              onPress={() =>
+                sheet.leave(() =>
+                  router.push({
+                    pathname: "/glemt-adgangskode",
+                    params: { email: email.trim() },
+                  }),
+                )
+              }
               accessibilityRole="button"
               hitSlop={8}
               style={({ pressed }) => [

@@ -9,15 +9,16 @@ public class AuthService(HttpClient http)
     private static readonly JsonSerializerOptions SnakeCase =
         new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
-    public async Task<SupabaseSession?> LoginAsync(string email, string password)
+    // On failure, the Supabase error code (e.g. invalid_credentials, email_not_confirmed).
+    public async Task<(SupabaseSession? Session, string? ErrorCode)> LoginAsync(string email, string password)
     {
-        var response = await http.PostAsJsonAsync(
+        using var response = await http.PostAsJsonAsync(
             "auth/v1/token?grant_type=password",
             new { email, password });
 
-        if (!response.IsSuccessStatusCode) return null;
+        if (!response.IsSuccessStatusCode) return (null, (await AuthMailService.ErrorOf(response)).Code);
 
-        return await response.Content.ReadFromJsonAsync<SupabaseSession>(SnakeCase);
+        return (await response.Content.ReadFromJsonAsync<SupabaseSession>(SnakeCase), null);
     }
 
     public async Task<RegisterResult> RegisterAsync(string fullName, string email, string password)
