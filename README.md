@@ -47,10 +47,11 @@ Kameraet virker kun på en rigtig telefon. I en simulator kan I i stedet vælge 
 ### 1. Start serveren
 
 1. Gå til servermappen, og gem den hemmelige nøgle lokalt med .NET User Secrets. Nøglen gemmes da på jeres egen computer og ikke i projektet:
+   supbases secret key ligger i rapporten på forsiden
 
    ```bash
    cd hittegods-app/backend/HittegodsApi
-   dotnet user-secrets set "Supabase:SecretKey" "sb_secret_Rib-tDCXzLUwyejy9JsRzQ_q_2gE0YB
+   dotnet user-secrets set "Supabase:SecretKey"
    ```
 
 2. Start serveren:
